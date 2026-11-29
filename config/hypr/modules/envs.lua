@@ -9,7 +9,7 @@ hl.env("NVD_BACKEND", "direct")
 hl.env("__GL_GSYNC_ALLOWED", "0")
 hl.env("__GL_VRR_ALLOWED", "0")
 hl.env("__GL_THREADED_OPTIMIZATIONS", "1")
-hl.env("WLR_NO_HARDWARE_CURSORS", "0")
+hl.env("WLR_NO_HARDWARE_CURSORS", "1")
 
 -- Qt
 hl.env("QT_QPA_PLATFORM", "wayland")
