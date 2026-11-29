@@ -17,6 +17,7 @@ in
       with pkgs;
       [
       lutris
+      umu-launcher
         # steam
         # prismlauncher
       ]
