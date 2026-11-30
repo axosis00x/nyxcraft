@@ -1,12 +1,4 @@
-# Shared host configuration and Home Manager users. Each host supplies its
-# settings.nix and hardware-configuration.nix.
 { config, settings, ... }:
-
-let
-  # Optional host-specific Home Manager configuration.
-  hostHome = ../../hosts + "/${settings.hostname}/home.nix";
-in
-
 {
   imports = [
     ./configuration.nix
@@ -20,10 +12,15 @@ in
           imports = [
             ./home.nix
             ../user
-          ]
-          ++ (if builtins.pathExists hostHome then [ hostHome ] else [ ]);
+          ];
           home.username = user;
           home.homeDirectory = config.users.users.${user}.home;
+          programs.ssh.settings."github.com" = {
+            Hostname = "github.com";
+            User = "git";
+            IdentityFile = settings.ssh.githubIdentityFile;
+            IdentitiesOnly = true;
+          };
         };
       }) config.systemSettings.users
     );

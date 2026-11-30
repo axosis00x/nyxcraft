@@ -8,14 +8,14 @@ let
   hostsDir = ../../hosts;
   hostNames = lib.attrNames (
     lib.filterAttrs (
-      name: type: type == "directory" && builtins.pathExists (hostsDir + "/${name}/settings.nix")
+      name: type: type == "directory" && builtins.pathExists (hostsDir + "/${name}/home.nix")
     ) (builtins.readDir hostsDir)
   );
 
   mkSettings =
     hostname:
     let
-      file = hostsDir + "/${hostname}/settings.nix";
+      file = hostsDir + "/${hostname}/home.nix";
       settings =
         (lib.evalModules {
           modules = [

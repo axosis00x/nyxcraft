@@ -64,7 +64,7 @@
           echo "nyxcraft: couldn't set up the default theme" >&2
         [ -e ${repo}/config/hypr/hyprland-gui.lua ] || run touch ${repo}/config/hypr/hyprland-gui.lua
       else
-        echo "nyxcraft: no repo at ${repo}; set repoPath in this host's settings.nix" >&2
+        echo "nyxcraft: no repo at ${repo}; set repoPath in this host's home.nix" >&2
       fi
     '';
 }

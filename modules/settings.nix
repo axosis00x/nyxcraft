@@ -52,6 +52,11 @@ in
       };
     };
 
+    ssh.githubIdentityFile = mkOption {
+      type = types.str;
+      default = "~/.ssh/github";
+    };
+
     timezone = mkOption {
       type = types.str;
       default = "UTC";

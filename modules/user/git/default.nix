@@ -30,7 +30,7 @@ in
       enable = true;
 
       settings = {
-        # Commit identity for this machine (hosts/<hostname>/settings.nix,
+        # Commit identity for this machine (hosts/<hostname>/home.nix,
         # asked by install.sh). Left unset when empty, so git prompts.
         user = lib.filterAttrs (_: v: v != "") {
           name = settings.git.name or "";

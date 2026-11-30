@@ -226,7 +226,7 @@ ask hostname "Hostname" "$(hostname)"
 [[ $username =~ ^[a-z_][a-z0-9_-]*$ ]] || die "Invalid username: $username"
 [[ $hostname =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || die "Invalid hostname: $hostname"
 host_dir="hosts/$hostname"
-settings_file="$host_dir/settings.nix"
+settings_file="$host_dir/home.nix"
 [[ -f $settings_file ]] && ok "Found $settings_file; its values are the defaults."
 pick_timezone
 
