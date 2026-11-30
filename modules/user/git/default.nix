@@ -30,8 +30,6 @@ in
       enable = true;
 
       settings = {
-        # Commit identity for this machine (hosts/<hostname>/home.nix,
-        # asked by install.sh). Left unset when empty, so git prompts.
         user = lib.filterAttrs (_: v: v != "") {
           name = settings.git.name or "";
           email = settings.git.email or "";
@@ -43,7 +41,6 @@ in
 
         fetch.prune = true;
 
-        # Zed comes with the coding feature; nano is always there.
         core.editor = if settings.features.coding then "zeditor" else "nano";
 
         color.ui = "auto";

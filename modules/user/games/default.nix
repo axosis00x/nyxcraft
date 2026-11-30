@@ -18,8 +18,6 @@ in
       [
       lutris
       umu-launcher
-        # steam
-        # prismlauncher
       ]
       ++ [
         (inputs.polymc.packages.${pkgs.stdenv.hostPlatform.system}.default.override {

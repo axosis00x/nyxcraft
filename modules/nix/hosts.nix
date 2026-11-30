@@ -1,4 +1,3 @@
-# Build one NixOS configuration for each folder under hosts/.
 {
   inputs,
   ...
@@ -8,14 +7,14 @@ let
   hostsDir = ../../hosts;
   hostNames = lib.attrNames (
     lib.filterAttrs (
-      name: type: type == "directory" && builtins.pathExists (hostsDir + "/${name}/home.nix")
+      name: type: type == "directory" && builtins.pathExists (hostsDir + "/${name}/settings.nix")
     ) (builtins.readDir hostsDir)
   );
 
   mkSettings =
     hostname:
     let
-      file = hostsDir + "/${hostname}/home.nix";
+      file = hostsDir + "/${hostname}/settings.nix";
       settings =
         (lib.evalModules {
           modules = [

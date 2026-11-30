@@ -17,7 +17,6 @@ in
     hardware.graphics = {
       enable = true;
       enable32Bit = true;
-      # Hyprland uses Intel VAAPI; this driver enables hardware video encoding.
       extraPackages = [ pkgs.intel-media-driver ];
     };
     services.xserver.videoDrivers = [ "nvidia" ];

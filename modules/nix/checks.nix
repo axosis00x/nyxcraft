@@ -1,4 +1,3 @@
-# Checks and formatting run on the build machine's platform.
 { self, ... }:
 {
   systems = [ "x86_64-linux" ];

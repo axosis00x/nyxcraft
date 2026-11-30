@@ -1,4 +1,3 @@
-# modules/user/extra/default.nix
 {
   config,
   lib,

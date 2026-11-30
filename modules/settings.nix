@@ -1,5 +1,3 @@
-# Per-host settings schema and defaults. flake.nix validates each host file
-# before passing its values to modules as `settings`.
 { config, lib, ... }:
 let
   inherit (lib) mkOption types;

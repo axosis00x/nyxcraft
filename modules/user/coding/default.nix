@@ -14,12 +14,10 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = with pkgs; [
 
-      # editors
       vim
       neovim
       zed-editor
 
-      # languages & runtimes
       jdk21
       nodejs_26
       bun

@@ -19,7 +19,6 @@ in
           style = "fg:magenta";
           format = "$path";
           truncation_length = 1;
-          # home_symbol = "󰨦";
           truncation_symbol = "";
           substitutions = {
             "Desktop" = "󰍹";

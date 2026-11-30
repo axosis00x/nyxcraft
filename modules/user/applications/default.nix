@@ -33,7 +33,6 @@ in
       wireguard-tools
       (callPackage ./helium.nix { })
       libreoffice-stable
-      # errands
       zathura
       zathuraPkgs.zathura_pdf_poppler
       obsidian

@@ -45,9 +45,6 @@ in
       size = 24;
     };
 
-    # Stock Fusion with just the palette overridden per theme; the qt5ct/qt6ct
-    # configs are written at runtime by config/quickshell/scripts/apply-qt.sh
-    # (so they're deliberately not managed here — they must stay writable).
     qt = {
       enable = true;
       platformTheme.name = "qtct";

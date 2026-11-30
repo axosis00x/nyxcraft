@@ -22,7 +22,6 @@ in
     programs.virt-manager.enable = true;
     users.users.${settings.username}.extraGroups = [ "libvirtd" ];
 
-    # Start libvirt's default NAT network after libvirtd on every boot.
     systemd.services.libvirt-default-network = {
       description = "Start libvirt's default NAT network";
       after = [ "libvirtd.service" ];
@@ -37,7 +36,6 @@ in
         $virsh net-info default | grep -q '^Active: *yes' || $virsh net-start default
       '';
     };
-    # Let VMs on that network reach dnsmasq for DHCP and DNS.
     networking.firewall.trustedInterfaces = [ "virbr0" ];
   };
 }

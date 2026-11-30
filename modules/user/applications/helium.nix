@@ -1,8 +1,5 @@
 { appimageTools, fetchurl }:
 
-# Helium browser, packaged from the official AppImage (it isn't in nixpkgs).
-# To update to the newest release, run ./update-helium.sh (next to this file)
-# and rebuild.
 let
   pname = "helium";
   version = "0.22.5.1";
@@ -17,8 +14,6 @@ in
 appimageTools.wrapType2 {
   inherit pname version src;
 
-  # Ship the AppImage's own desktop entry and icon so Helium shows up in the
-  # launcher, pointed at the wrapped binary.
   extraInstallCommands = ''
     desktop=$(find ${contents} -maxdepth 1 -name '*.desktop' | head -n1)
     if [ -n "$desktop" ]; then

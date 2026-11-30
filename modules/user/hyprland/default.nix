@@ -46,7 +46,5 @@ in
       ];
       configPackages = [ pkgs.hyprland ];
     };
-    # No separate polkit agent: the Quickshell shell is the agent
-    # (config/quickshell/modules/polkit), and polkitd allows only one.
   };
 }

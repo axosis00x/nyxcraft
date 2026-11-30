@@ -20,7 +20,6 @@ in
     services.blueman.enable = true;
     services.power-profiles-daemon.enable = true;
 
-    # Audio services used by the desktop shell.
     services.pipewire = {
       enable = true;
       wireplumber.enable = true;
@@ -28,8 +27,6 @@ in
 
     networking.firewall = {
       enable = false;
-      #   allowedTCPPorts = [ ];
-      #   allowedUDPPorts = [ ];
     };
 
     services.fstrim.enable = true;

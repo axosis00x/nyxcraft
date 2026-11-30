@@ -41,10 +41,8 @@ in
       CursorTheme = "Mocu-Black-Right";
       CursorSize = "24";
     };
-    # Set Qt's cursor theme and search path for the greeter.
     services.displayManager.sddm.settings.General.GreeterEnvironment =
       lib.mkForce "QML2_IMPORT_PATH=${config.programs.silentSDDM.package'}/share/sddm/themes/silent/components/,QT_IM_MODULE=qtvirtualkeyboard,XCURSOR_THEME=Mocu-Black-Right,XCURSOR_SIZE=24,XCURSOR_PATH=${mocu-xcursor}/share/icons";
-    # Apply the cursor theme through X resources as well.
     services.displayManager.sddm.setupScript = ''
       export XCURSOR_PATH="${mocu-xcursor}/share/icons:/run/current-system/sw/share/icons"
       ${pkgs.xrdb}/bin/xrdb -merge - <<'EOF'
@@ -57,7 +55,6 @@ in
       "f+ /var/lib/AccountsService/users/${cfg.user} 0600 root root - [User]\\nIcon=/var/lib/AccountsService/icons/${cfg.user}\\n"
     ];
 
-    # Copy ~/.face to AccountsService for the greeter; use the default if absent.
     systemd.services.nyxcraft-pfp-sync = lib.mkIf (cfg.avatar != null) {
       description = "Copy the profile picture to the login screen";
       wantedBy = [ "multi-user.target" ];
@@ -66,7 +63,6 @@ in
         let
           face = "${config.users.users.${cfg.user}.home}/.face";
           icon = "/var/lib/AccountsService/icons/${cfg.user}";
-          # Read as the user and cap the copied image at 16 MiB.
           asUser = "${pkgs.util-linux}/bin/runuser -u ${cfg.user} --";
         in
         ''

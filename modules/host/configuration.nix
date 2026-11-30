@@ -35,7 +35,6 @@
     security.pam.services.ly.enableGnomeKeyring = true;
     security.polkit.enable = true;
 
-    # Select systemd-boot for UEFI or GRUB for legacy BIOS.
     boot.loader =
       if settings.boot.loader == "grub" then
         {
@@ -49,7 +48,6 @@
           efi.efiSysMountPoint = settings.boot.efiMount;
         };
 
-    # VM clipboard, display resizing, and clean shutdown via SPICE/QEMU agents.
     services.spice-vdagentd.enable = settings.vm or false;
     services.qemuGuest.enable = settings.vm or false;
     environment.systemPackages = lib.optional (settings.vm or false) pkgs.spice-vdagent;
@@ -57,7 +55,6 @@
     networking.hostName = settings.hostname;
     networking.networkmanager.enable = true;
     time.timeZone = settings.timezone;
-    # Qt expects zoneinfo under /usr/share; link it to NixOS's /etc/zoneinfo.
     systemd.tmpfiles.rules = [ "L+ /usr/share/zoneinfo - - - - /etc/zoneinfo" ];
     i18n.defaultLocale = "en_US.UTF-8";
     services.xserver.xkb = {
@@ -66,7 +63,6 @@
     };
 
     users.users.${settings.username} = {
-      # Preserve an existing account's assigned uid during installation.
       isNormalUser = true;
       description = settings.fullName;
       extraGroups = [

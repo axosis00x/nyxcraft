@@ -23,7 +23,6 @@
 
   xdg.configFile = {
     btop.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/btop";
-    # Link CAVA files individually so apply-theme.sh can switch themes/current.
     "cava/config".source =
       config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/cava/config";
     "cava/shaders".source =
@@ -45,15 +44,12 @@
     zed.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/zed";
   };
 
-  # Remove the old ~/.config/cava directory link before creating per-file links;
-  # otherwise Home Manager would create self-referencing links inside the repo.
   home.activation.cavaFolderLink = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
     if [ -L "$HOME/.config/cava" ]; then
       run rm "$HOME/.config/cava"
     fi
   '';
 
-  # Initialize ignored, machine-local theme state on first install.
   home.activation.nyxcraftState =
     let
       repo = settings.repoPath;
@@ -64,7 +60,7 @@
           echo "nyxcraft: couldn't set up the default theme" >&2
         [ -e ${repo}/config/hypr/hyprland-gui.lua ] || run touch ${repo}/config/hypr/hyprland-gui.lua
       else
-        echo "nyxcraft: no repo at ${repo}; set repoPath in this host's home.nix" >&2
+        echo "nyxcraft: no repo at ${repo}; set repoPath in this host's settings.nix" >&2
       fi
     '';
 }
