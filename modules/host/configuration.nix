@@ -34,6 +34,7 @@
     services.displayManager.ly.enable = false;
     security.pam.services.ly.enableGnomeKeyring = true;
     security.polkit.enable = true;
+    environment.sessionVariables.RES_OPTIONS = "no-aaaa";
 
     boot.loader =
       if settings.boot.loader == "grub" then
