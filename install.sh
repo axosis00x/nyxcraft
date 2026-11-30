@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# nyxcraft installer: adapts this flake to the current machine and user, lets
-# you pick optional features, then builds it. Run from the cloned repo at
-# ~/nyxcraft on NixOS, as the user who will use the desktop (not root).
+# Configure nyxcraft for this machine, then optionally build and activate it.
+# Run as the desktop user from the cloned repo; the script uses sudo as needed.
 #
 #   ./install.sh               ask for each value (Enter keeps the default)
 #   ./install.sh --yes         accept every default without asking
 #   ./install.sh --no-switch   write the config but don't build
 #   ./install.sh --demo        walk through everything, change nothing
-# ask() assigns its variable by name (printf -v), which shellcheck cannot see.
 # shellcheck disable=SC2154
 set -euo pipefail
 
@@ -30,7 +28,7 @@ for arg in "$@"; do
     esac
 done
 
-# Colors and in-place redraws only on a terminal (NO_COLOR turns colors off).
+# Disable ANSI styling when output is redirected or NO_COLOR is set.
 tty=false
 [[ -t 1 ]] && tty=true
 if $tty && [[ -z ${NO_COLOR:-} ]]; then
@@ -40,8 +38,6 @@ else
     bold='' dim='' green='' yellow='' red='' cyan='' accent='' reset=''
 fi
 
-# Everything sits on one 4-space indent under 2-space section headings:
-#   ✓ done   • working   ! warning   ✗ error   (dim) a note
 info() { printf '    %s•%s %s\n' "$accent" "$reset" "$1"; }
 ok() { printf '    %s✓%s %s\n' "$green" "$reset" "$1"; }
 warn() { printf '    %s!%s %s\n' "$yellow" "$reset" "$1"; }
@@ -51,8 +47,6 @@ die() {
     exit 1
 }
 
-# section "Title": a numbered heading ("2/5  Hardware") over a thin rule;
-# heading "Title" is the same without the number.
 steps=5
 step=0
 rule=$(printf '─%.0s' {1..56})
@@ -62,12 +56,10 @@ section() {
     printf '\n  %s%s%d/%d%s  %s%s%s\n  %s%s%s\n' "$bold" "$accent" "$step" "$steps" "$reset" "$bold" "$1" "$reset" "$dim" "$rule" "$reset"
 }
 
-# An answered prompt, left on screen as an aligned "Label  value" row.
 answered() { printf '    %-14s %s%s%s\n' "$1" "$accent" "${2:-—}" "$reset"; }
-# Clears the prompt line just answered, so answered() can redraw it.
 clear_prompt() { if $tty; then printf '\033[1A\033[2K'; fi; }
 
-# In demo mode every change is printed instead of made.
+# In demo mode show intended writes and commands without changing the system.
 run() {
     if $demo; then
         printf '    %sdemo%s %swould run%s %s\n' "$cyan" "$reset" "$dim" "$reset" "$*"
@@ -76,7 +68,6 @@ run() {
     fi
 }
 
-# write_file PATH < content
 write_file() {
     local path=$1 content
     content=$(cat)
@@ -88,7 +79,7 @@ write_file() {
     fi
 }
 
-# ask VAR "Label" default: one aligned prompt row; Enter keeps the default.
+# ask VAR LABEL DEFAULT: prompt and assign a value; --yes accepts the default.
 ask() {
     local __var=$1 label=$2 default=$3 reply
     if $assume_yes; then
@@ -102,7 +93,6 @@ ask() {
     printf -v "$__var" '%s' "$reply"
 }
 
-# confirm "Question?" default(y/n): answers show as a green yes or a dim no.
 confirm() {
     local question=$1 default=$2 reply hint=y/N
     [[ $default == y ]] && hint=Y/n
@@ -129,9 +119,7 @@ current() {
     { grep -oE "^\s*$1 = [^;]+;" "$settings_file" 2>/dev/null || true; } | head -1 | sed -E 's/.*= *"?([^";]*)"?;/\1/'
 }
 
-# Timezone prompt with search: Enter keeps the default, an exact name is
-# taken as-is, anything else ("kath", "tokyo", "europe/") lists matching
-# zones to pick from by number.
+# Accept an exact timezone or search the available names by city or region.
 pick_timezone() {
     local default=${default_tz:-$(current timezone)}
     default=${default:-UTC}
@@ -173,7 +161,7 @@ pick_timezone() {
     done
 }
 
-# Nyxcraft logo, shaded cyan to blue. Keep the quoted heredoc for literal text.
+# Keep the quoted heredoc so shell expansions do not alter the logo.
 banner() {
     local rows shades=(87 81 75 69 63 57) i
     mapfile -t rows <<'BANNER'
@@ -217,8 +205,7 @@ note "Already set these up while installing NixOS? Press Enter to keep them."
 default_tz=$(timedatectl show -p Timezone --value 2>/dev/null || true)
 
 ask username "Username" "$USER"
-# The full-name default follows the username just entered: that account's
-# own name if it exists, otherwise the username itself.
+# Prefer the account's full name when it is available.
 default_name=$(getent passwd "$username" | cut -d: -f5 | cut -d, -f1 || true)
 ask full_name "Full name" "${default_name:-$username}"
 ask hostname "Hostname" "$(hostname)"
@@ -226,12 +213,11 @@ ask hostname "Hostname" "$(hostname)"
 [[ $username =~ ^[a-z_][a-z0-9_-]*$ ]] || die "Invalid username: $username"
 [[ $hostname =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || die "Invalid hostname: $hostname"
 host_dir="hosts/$hostname"
-settings_file="$host_dir/home.nix"
+settings_file="$host_dir/settings.nix"
 [[ -f $settings_file ]] && ok "Found $settings_file; its values are the defaults."
 pick_timezone
 
-# Git commit identity: this machine's previous answer, else whatever git
-# already has, else the username. Leave the email blank to set it later.
+# Reuse saved or global Git identity; allow the email to remain unset.
 default_git_name=$(current name)
 default_git_email=$(current email)
 [[ -n $default_git_name ]] || default_git_name=$(git config --global user.name 2>/dev/null || true)
@@ -253,7 +239,7 @@ fi
 
 # ── 2. hardware ─────────────────────────────────────────────────────────────
 section "Hardware"
-# Hybrid Intel + NVIDIA graphics → offer the Optimus module.
+# Enable Optimus only when both Intel and NVIDIA graphics are detected.
 if command -v lspci >/dev/null && lspci | grep -qi 'vga.*nvidia\|3d.*nvidia' && lspci | grep -qi 'vga.*intel'; then
     default_nvidia=y
     note "Detected Intel + NVIDIA graphics."
@@ -263,16 +249,14 @@ fi
 nvidia=false
 confirm "NVIDIA Optimus (Intel + NVIDIA hybrid) graphics?" "$default_nvidia" && nvidia=true
 
-# The data drive is mounted by a UUID that only exists on the original
-# machine; only offer it when that disk is actually present.
+# The configured data-drive UUID is machine-specific; offer it only if present.
 data_drive=false
 data_uuid=$(grep -o 'by-uuid/[0-9a-f-]*' modules/system/storage/default.nix | cut -d/ -f2)
 if [[ -n $data_uuid && -e /dev/disk/by-uuid/$data_uuid ]]; then
     confirm "Mount the DataSSD drive at ~/DataSSD?" y && data_drive=true
 fi
 
-# UEFI → systemd-boot on the EFI partition; legacy BIOS → GRUB on the disk
-# holding /. Getting this wrong leaves the machine unbootable, so confirm.
+# Select the bootloader from firmware mode; verify the GRUB disk on legacy BIOS.
 efi_mount=/boot
 grub_device=""
 if [[ -d /sys/firmware/efi ]]; then
@@ -288,7 +272,7 @@ else
     [[ -b $grub_device ]] || warn "$grub_device isn't a block device; check it."
 fi
 
-# Inside a VM, turn on the guest agents (clipboard sharing with the host).
+# Enable guest integration when running inside a virtual machine.
 vm=false
 virt=$(systemd-detect-virt --vm 2>/dev/null || true)
 if [[ -n $virt && $virt != none ]]; then
@@ -316,7 +300,6 @@ for key in "${feature_keys[@]}"; do
     feature[$key]=${v:-true}
 done
 
-# One line per feature; `cursor` (-1 for none) gets the pointer.
 draw_features() {
     local cursor=$1 i key box pointer name
     for i in "${!feature_keys[@]}"; do
@@ -329,14 +312,13 @@ draw_features() {
             pointer=" "
             name=${feature_name[$i]}
         fi
-        # \033[2K clears the line for in-place redraws (terminals only).
         $tty && printf '\033[2K'
         printf '    %s %s %-16b %s%s%s\n' "$pointer" "$box" "$name" "$dim" "${feature_desc[$i]}" "$reset"
     done
 }
 
-# Arrow-key checklist: ↑↓ or j/k move, Space toggles, a/n select all/none,
-# Enter confirms. Redraws in place; the cursor is hidden while it runs.
+# Interactive checklist: arrows or j/k move, Space toggles, a/n select all or
+# none, and Enter confirms. The cursor is restored when the checklist exits.
 select_features() {
     local cursor=0 count=${#feature_keys[@]} k rest key
     printf '\033[?25l'
@@ -362,14 +344,14 @@ select_features() {
         esac
         printf '\033[%dA' $((count + 1))
     done
-    # Leave the final choices on screen, without the pointer or help line.
+    # Redraw the final choices without the cursor or keyboard hints.
     printf '\033[%dA' $((count + 1))
     draw_features -1
     printf '\033[2K'
     printf '\033[?25h'
 }
 
-# Without a keyboard (piped input), fall back to typing numbers.
+# Non-interactive input uses a numbered checklist instead of raw key events.
 select_features_by_number() {
     local picks p key
     draw_features -1
@@ -402,9 +384,8 @@ else
     select_features_by_number
 fi
 
-# config/ is linked into ~/.config from wherever the repo is (repoPath
-# below), so it can live anywhere the user can read; another user's home
-# usually can't be.
+# The desktop user must be able to read the repo because config/ is linked
+# from repoPath into that user's ~/.config.
 if [[ $repo != "/home/$username/"* ]]; then
     warn "The repo is at $repo, outside /home/$username; $username must be able to read it."
     $demo || confirm "Continue anyway?" n || exit 1
@@ -412,8 +393,8 @@ fi
 
 # ── 4. write the configuration ──────────────────────────────────────────────
 section "Configuration"
-# A new install keeps its own state version (never bump it later): the
-# existing host's, else the one /etc/nixos was installed with.
+# Preserve stateVersion on upgrades; for a new host use the original install
+# release recorded in /etc/nixos/configuration.nix.
 state=$(current stateVersion)
 [[ -n $state ]] || state=$(grep -ho 'stateVersion *= *"[0-9.]*"' /etc/nixos/configuration.nix 2>/dev/null | grep -o '[0-9.]\+' | head -1 || true)
 [[ -n $state ]] || state=$(nixos-version 2>/dev/null | cut -d. -f1-2)
@@ -430,7 +411,7 @@ if [[ ! -f $host_dir/hardware-configuration.nix ]] || confirm "Regenerate hardwa
     if $demo; then
         run sudo nixos-generate-config --show-hardware-config '>' "$host_dir/hardware-configuration.nix"
     else
-        # The redirect runs as the user on purpose: the file belongs in their repo.
+        # Keep the generated file owned by the desktop user, not root.
         # shellcheck disable=SC2024
         sudo nixos-generate-config --show-hardware-config >"$host_dir/hardware-configuration.nix.new"
         mv "$host_dir/hardware-configuration.nix.new" "$host_dir/hardware-configuration.nix"
@@ -439,10 +420,8 @@ fi
 
 info "Writing $settings_file"
 write_file "$settings_file" <<EOF
-# This machine's settings. Every folder in hosts/ is one machine, named after
-# its hostname; flake.nix builds each as nixosConfigurations.<folder> and
-# hands this file to every module as \`settings\`. ./install.sh writes it;
-# modules/settings.nix lists every option, its type and its default.
+# Host-specific values are validated against modules/settings.nix and passed
+# to the NixOS and Home Manager modules as `settings`.
 {
   # Login name and its home directory (/home/<username>).
   username = "$username";
@@ -500,9 +479,8 @@ ok "Configuration written"
 [[ -n $git_email ]] || warn "No git email set; add it to $settings_file later (git.email)."
 
 # ── 5. GitHub over SSH ──────────────────────────────────────────────────────
-# Optional: a key for pushing to GitHub. ssh picks up ~/.ssh/id_ed25519 on
-# its own and the agent (modules/user/git) remembers it, so no ssh config is
-# needed. Skipped with --yes: someone has to paste the key into GitHub.
+# Optional GitHub SSH setup. OpenSSH uses the default id_ed25519 path, and
+# Home Manager enables ssh-agent with AddKeysToAgent. --yes skips the prompt.
 section "GitHub over SSH"
 ssh_status=skipped
 key="$HOME/.ssh/id_ed25519"
@@ -547,7 +525,7 @@ elif confirm "Set up an SSH key for pushing to GitHub?" y; then
 fi
 
 # ── 6. build ────────────────────────────────────────────────────────────────
-# dot NAME true|false: a green ● for on, a dim ○ for off.
+# Print a compact feature status for the final summary.
 dot() {
     if [[ $2 == true ]]; then
         printf '%s●%s %s  ' "$green" "$reset" "$1"
@@ -592,7 +570,7 @@ confirm "Build and switch to it now?" y || {
 
 heading "Build"
 info "Building (the first build downloads a lot; this can take a while)"
-# Flakes may not be enabled yet on a fresh install; this config enables them.
+# Pass the flake features explicitly for fresh installs that have not enabled them globally.
 "${rebuild[@]}"
 
 printf '\n  %s%s✓ Done.%s Next:\n\n' "$bold" "$green" "$reset"
