@@ -1,0 +1,5 @@
+schema_version = 1
+
+[browser]
+grid_icon_size = 64
+view_mode = "grid"

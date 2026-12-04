@@ -46,6 +46,8 @@
       config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/luciole/config.toml";
     "luciole/colors.toml".source =
       config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/luciole/colors.toml";
+    "luciole/settings.toml".source =
+      config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/luciole/settings.toml";
   };
 
   home.activation.cavaFolderLink = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
