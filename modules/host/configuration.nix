@@ -52,7 +52,6 @@
     services.spice-vdagentd.enable = settings.vm or false;
     services.qemuGuest.enable = settings.vm or false;
     environment.systemPackages = [ pkgs.sdl3.lib ] ++ lib.optional (settings.vm or false) pkgs.spice-vdagent;
-
     networking.hostName = settings.hostname;
     networking.networkmanager.enable = true;
     time.timeZone = settings.timezone;

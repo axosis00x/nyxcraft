@@ -38,13 +38,5 @@ in
       ++ [
         inputs.hyprmod.packages.${pkgs.stdenv.hostPlatform.system}.default
       ];
-    xdg.portal = {
-      enable = true;
-      extraPortals = with pkgs; [
-        xdg-desktop-portal-hyprland
-        xdg-desktop-portal-gtk
-      ];
-      configPackages = [ pkgs.hyprland ];
-    };
   };
 }

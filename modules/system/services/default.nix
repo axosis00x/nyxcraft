@@ -1,12 +1,14 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
+  settings,
   ...
 }:
 let
   cfg = config.systemSettings.services;
-  username = "axosis00x";
+  username = settings.username;
   userCfg = config.users.users.${username};
 in
 {
@@ -16,6 +18,24 @@ in
     };
   };
   config = lib.mkIf cfg.enable {
+    environment.pathsToLink = [
+      "/share/xdg-desktop-portal"
+      "/share/applications"
+    ];
+
+    xdg.portal = {
+      enable = true;
+      extraPortals = with pkgs; [
+        xdg-desktop-portal-hyprland
+        xdg-desktop-portal-gtk
+      ] ++ [ inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+      configPackages = [ pkgs.hyprland ];
+      config.hyprland = {
+        default = [ "hyprland" "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "luciole" "gtk" ];
+      };
+    };
+
     hardware.bluetooth.enable = true;
     services.blueman.enable = true;
     services.power-profiles-daemon.enable = true;
