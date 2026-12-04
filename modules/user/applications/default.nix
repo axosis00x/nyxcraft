@@ -38,7 +38,6 @@ in
       zathuraPkgs.zathura_pdf_poppler
       obsidian
       blanket
-      nautilus
       nwg-look
       gnome-disk-utility
     ];
