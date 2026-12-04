@@ -17,9 +17,11 @@ in
   imports = [
     ./spicetify.nix
     inputs.zen-browser.homeModules.twilight
+    inputs.luciole.homeModules.default
   ];
   config = lib.mkIf cfg.enable {
     programs.zen-browser.enable = true;
+    programs.luciole.enable = true;
 
     home.packages = with pkgs; [
       vesktop
