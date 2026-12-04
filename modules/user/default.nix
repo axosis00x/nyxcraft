@@ -42,6 +42,8 @@
     wayclick.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/wayclick";
     yazi.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/yazi";
     zed.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/zed";
+    "luciole/config.toml".source =
+      config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/luciole/config.toml";
   };
 
   home.activation.cavaFolderLink = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
