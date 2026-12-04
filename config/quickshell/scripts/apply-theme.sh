@@ -56,6 +56,13 @@ install_if_present() {
 	cp "$source" "$destination"
 }
 
+if [ -f "$theme_dir/luciole.toml" ]; then
+	luciole_dir="$HOME/.config/luciole"
+	mkdir -p "$luciole_dir"
+	cp "$theme_dir/luciole.toml" "$luciole_dir/colors.toml.tmp.$$"
+	mv "$luciole_dir/colors.toml.tmp.$$" "$luciole_dir/colors.toml"
+fi
+
 if ! $init; then
 	"$HOME/.config/quickshell/scripts/apply-gtk.sh" "$theme_dir" || true
 	"$HOME/.config/quickshell/scripts/apply-qt.sh" "$theme_dir" || true
