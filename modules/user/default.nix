@@ -44,6 +44,8 @@
     zed.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/zed";
     "luciole/config.toml".source =
       config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/luciole/config.toml";
+    "luciole/colors.toml".source =
+      config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/luciole/colors.toml";
   };
 
   home.activation.cavaFolderLink = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''

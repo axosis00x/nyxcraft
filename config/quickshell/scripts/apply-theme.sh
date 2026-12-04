@@ -57,10 +57,10 @@ install_if_present() {
 }
 
 if [ -f "$theme_dir/luciole.toml" ]; then
-	luciole_dir="$HOME/.config/luciole"
-	mkdir -p "$luciole_dir"
-	cp "$theme_dir/luciole.toml" "$luciole_dir/colors.toml.tmp.$$"
-	mv "$luciole_dir/colors.toml.tmp.$$" "$luciole_dir/colors.toml"
+	luciole_colors="$config_root/luciole/colors.toml"
+	mkdir -p "$(dirname "$luciole_colors")"
+	cp "$theme_dir/luciole.toml" "$luciole_colors.tmp.$$"
+	mv "$luciole_colors.tmp.$$" "$luciole_colors"
 fi
 
 if ! $init; then
