@@ -8,6 +8,7 @@ config/hypr/displays.lua
 # Which theme is active: written by apply-theme.sh on every switch, and by
 # its --init mode (run from modules/user) on a fresh install.
 config/hypr/theme.lua
+config/luciole/colors.toml
 config/kitty/theme.conf
 config/tmux/theme.conf
 config/nvim/theme_name.txt
