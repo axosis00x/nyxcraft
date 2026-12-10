@@ -1,0 +1,14 @@
+schema_version = 1
+
+[browser]
+chooser_view_mode = "miller"
+directories_first = true
+grid_icon_size = 64
+group_by = "none"
+hidden_last = false
+miller_column_width = 767
+preview_width = 433
+show_preview = false
+sort_by = "name"
+sort_descending = false
+view_mode = "list"

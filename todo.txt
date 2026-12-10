@@ -1,0 +1,14 @@
+=> feature/fix <==
+not everything should have the cancel and save popup in the settings panel...
+for eg the system toggles like wifi and all should not have the confirmation pop up actions...
+add the confirmation pop up intelligently only to the required not to all changes...
+in the settings panel. there should not be confirmation for the toggles
+
+==> to be fixed <== 
+- launcher not displaying some apps in the list
+- btop themes are not being applied
+- some thing is wrong with the corners of the media player when i reduce the corner radius from the settings panel
+- fix any other visual inconsistencies especially in the seettings panel
+- make the emoji/face glyph look better and more circular it look creepy 
+- the hover does not work for the toolmenu and the powermenu when done with the cursor
+- and finally make real alpha release
