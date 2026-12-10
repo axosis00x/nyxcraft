@@ -37,7 +37,7 @@ in
       };
 
       shellAliases = {
-        build = "${settings.repoPath}/modules/user/applications/update-helium.sh; sudo nixos-rebuild switch --flake ${settings.repoPath}";
+        build = "sudo nixos-rebuild switch --flake ${settings.repoPath}";
         clean = "sudo nix-collect-garbage -d";
         ping = "ping -c 5";
         zed = "zeditor";
@@ -124,6 +124,15 @@ in
       options = [
         "--cmd"
         "cd"
+      ];
+    };
+
+    programs.pay-respects = {
+      enable = true;
+      enableZshIntegration = true;
+      options = [
+        "--alias"
+        "fuck"
       ];
     };
   };
