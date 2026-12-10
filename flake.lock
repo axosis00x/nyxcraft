@@ -144,6 +144,26 @@
         "type": "github"
       }
     },
+    "helium-flake": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796575774,
+        "narHash": "sha256-trbiA7FU1ee852nC5YO1+TXZgkmWZtzmeWZU9BFWefA=",
+        "owner": "oxcl",
+        "repo": "nix-flake-helium-browser",
+        "rev": "8586f6e27519702bf8b49bbbd1ed880a061d9e3d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxcl",
+        "repo": "nix-flake-helium-browser",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -350,6 +370,7 @@
       "inputs": {
         "apple-fonts": "apple-fonts",
         "flake-parts": "flake-parts",
+        "helium-flake": "helium-flake",
         "home-manager": "home-manager",
         "hyprmod": "hyprmod",
         "luciole": "luciole",

@@ -18,10 +18,12 @@ in
     ./spicetify.nix
     inputs.zen-browser.homeModules.twilight
     inputs.luciole.homeModules.default
+    inputs.helium-flake.homeModules.default
   ];
   config = lib.mkIf cfg.enable {
     programs.zen-browser.enable = true;
     programs.luciole.enable = true;
+    programs.helium.enable = true;
 
     home.packages = with pkgs; [
       vesktop
@@ -32,7 +34,6 @@ in
       proton-authenticator
       proton-vpn
       wireguard-tools
-      (callPackage ./helium.nix { })
       libreoffice-stable
       zathura
       zathuraPkgs.zathura_pdf_poppler
