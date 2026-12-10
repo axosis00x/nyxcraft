@@ -22,6 +22,7 @@ in
       util-linux
       libsecret
       file
+      unzip
     ];
   };
 }
