@@ -2,7 +2,7 @@
 CLAUDE.md
 config/hypr/displays.lua.revert
 # Per-machine state written at runtime (bar edge, Display settings).
-config/hypr/barorientation.lua
+/config/hypr/barorientation.lua
 config/hypr/displays.lua
 
 # Which theme is active: written by apply-theme.sh on every switch, and by
@@ -22,5 +22,6 @@ config/themes/dynamic/*
 !config/themes/dynamic/.gitkeep
 config/nvim/colors/dynamic.lua
 # Written by the HyprMod settings app (an empty one is made on first run).
-config/hypr/hyprland-gui.lua
+/config/hypr/hyprland-gui.lua
 todo.txt
+config/hypr/hyprmod
