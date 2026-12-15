@@ -19,12 +19,20 @@ in
     inputs.zen-browser.homeModules.twilight
     inputs.luciole.homeModules.default
     inputs.helium-flake.homeModules.default
+    inputs.sonora.homeModules.default
   ];
   config = lib.mkIf cfg.enable {
     programs.zen-browser.enable = true;
     programs.luciole.enable = true;
     programs.helium.enable = true;
-
+    programs.sonora = {
+      enable = true;
+      settings = {
+        general.provider = "youtube";
+        playback.gapless = true;
+        appearance.theme = "dark";
+      };
+    };
     home.packages = with pkgs; [
       vesktop
       switcheroo

@@ -1,1 +1,1 @@
-return dofile(os.getenv("HOME") .. "/.config/themes/ryo/hyprland.lua")
+return dofile(os.getenv("HOME") .. "/.config/themes/moonfly/hyprland.lua")
