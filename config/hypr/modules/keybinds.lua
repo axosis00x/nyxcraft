@@ -8,6 +8,8 @@ local browser = "zen-twilight"
 local secondBrowser = "helium"
 local mainMod = "SUPER"
 local guiEditor = "zeditor"
+local musicPlayer = "sonora"
+
 
 local function app(cmd)
 	return hl.dsp.exec_cmd("uwsm app -- " .. cmd)
@@ -30,7 +32,7 @@ hl.bind(mainMod .. " + O", app("obsidian"))
 hl.bind(mainMod .. " + N", app("kitty -e nvim"))
 hl.bind(mainMod .. " + Y", app("kitty -e yazi"))
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("quickshell ipc call mediapanel toggle"))
-hl.bind(mainMod .. " + M", app("spotify"))
+hl.bind(mainMod .. " + M", app(musicPlayer))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 
 hl.bind(mainMod .. " + Z", app(browser))
