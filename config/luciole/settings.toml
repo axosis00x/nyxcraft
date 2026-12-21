@@ -1,7 +1,7 @@
 schema_version = 1
 
 [browser]
-chooser_view_mode = "miller"
+chooser_view_mode = "list"
 directories_first = true
 grid_icon_size = 64
 group_by = "none"
