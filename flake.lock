@@ -226,11 +226,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797848308,
-        "narHash": "sha256-QrtGQiLCvsFSX65aJd0qNFc0ln5OSrGqg5ik7vqnFww=",
+        "lastModified": 1797850751,
+        "narHash": "sha256-9vIYgbKvnWSd0WcqxoqQZvYI0UxLLKYN/Cq/JH+Hp2Y=",
         "owner": "axosis00x",
         "repo": "klick",
-        "rev": "cf36ac332a62d0b2e313ec7ad4518e4178797442",
+        "rev": "07c52ac1a533941ffb46265c242bde33a5c9679a",
         "type": "github"
       },
       "original": {

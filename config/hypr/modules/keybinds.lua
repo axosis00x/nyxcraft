@@ -48,7 +48,7 @@ hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("quickshell ipc call theme toggle"))
 hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("quickshell ipc call settings toggle"))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("~/.config/quickshell/scripts/reload.sh"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("~/.config/quickshell/scripts/restart.sh"))
-hl.bind("ALT + V", hl.dsp.exec_cmd("sg input -c 'klick --toggle'"))
+hl.bind("ALT + V", hl.dsp.exec_cmd("klick --toggle"))
 
 hl.bind("ALT + E", hl.dsp.exec_cmd("eww open activate-linux"))
 hl.bind("ALT + X", hl.dsp.exec_cmd("eww close activate-linux"))

@@ -34,7 +34,7 @@ Item {
     Process {
         id: packList
 
-        command: ["sh", "-c", "printf 'default\\n'; for d in \"$HOME/.config/klick/soundpacks\"/*/; do [ -d \"$d\" ] || continue; d=\"${d%/}\"; b=\"${d##*/}\"; [ \"$b\" = default ] && continue; printf '%s\\n' \"$b\"; done"]
+        command: ["klick", "--list-packs"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.packs = text.trim() === "" ? ["default"] : text.trim().split("\n");
@@ -44,7 +44,7 @@ Item {
 
     Process {
         id: activePackRead
-        command: ["sh", "-c", "cat \"$HOME/.config/klick/.active_pack\" 2>/dev/null || true"]
+        command: ["klick", "--show-pack"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var name = text.trim();
