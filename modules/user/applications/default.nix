@@ -20,11 +20,13 @@ in
     inputs.luciole.homeModules.default
     inputs.helium-flake.homeModules.default
     inputs.sonora.homeModules.default
+    inputs.klick.homeModules.default
   ];
   config = lib.mkIf cfg.enable {
     programs.zen-browser.enable = true;
     programs.luciole.enable = true;
     programs.helium.enable = true;
+    programs.klick.enable = true;
     programs.sonora = {
       enable = true;
       settings = {

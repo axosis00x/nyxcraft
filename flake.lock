@@ -219,6 +219,26 @@
         "type": "github"
       }
     },
+    "klick": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797848308,
+        "narHash": "sha256-QrtGQiLCvsFSX65aJd0qNFc0ln5OSrGqg5ik7vqnFww=",
+        "owner": "axosis00x",
+        "repo": "klick",
+        "rev": "cf36ac332a62d0b2e313ec7ad4518e4178797442",
+        "type": "github"
+      },
+      "original": {
+        "owner": "axosis00x",
+        "repo": "klick",
+        "type": "github"
+      }
+    },
     "libnbtplusplus": {
       "flake": false,
       "locked": {
@@ -286,11 +306,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1792811236,
-        "narHash": "sha256-FUyUokbY4aDaOWEPcappJ0wfPNTBgTgtODYbMq5KuDY=",
+        "lastModified": 1797849363,
+        "narHash": "sha256-QT4di4VH0cAgLT4IrIS1vrmi27CAX38kQ5rZZuN6SgA=",
         "owner": "axosis00x",
         "repo": "moomer",
-        "rev": "370a788cbd02cada652b879eff71244abaffb7e9",
+        "rev": "30d19a6af2d7c8009e19f25dfe3c9f6ca9ef402b",
         "type": "github"
       },
       "original": {
@@ -388,6 +408,7 @@
         "helium-flake": "helium-flake",
         "home-manager": "home-manager",
         "hyprmod": "hyprmod",
+        "klick": "klick",
         "luciole": "luciole",
         "momoi-say": "momoi-say",
         "moomer": "moomer",

@@ -12,25 +12,32 @@ in
   options.userSettings.extra = {
     enable = lib.mkEnableOption "extra utilities";
   };
+
+  imports = [
+    inputs.moomer.homeModules.default
+  ];
+
   config = lib.mkIf cfg.enable {
-    home.packages = with pkgs; [
-      asciiquarium-transparent
-      btop
-      cava
-      cmatrix
-      fortune
-      toilet
-      lolcat
-      cowsay
-      fastfetch
-      htop
-      pokeget-rs
-      pipes-rs
-      nitch
-      peaclock
-      cbonsai
-      inputs.momoi-say.packages.${pkgs.stdenv.hostPlatform.system}.momoisay
-      inputs.moomer.packages.${pkgs.stdenv.hostPlatform.system}.default
-    ];
+    programs.moomer.enable = true;
+    home.packages =
+      with pkgs;
+      [
+        asciiquarium-transparent
+        btop
+        cava
+        cmatrix
+        fortune
+        toilet
+        lolcat
+        cowsay
+        fastfetch
+        htop
+        pokeget-rs
+        pipes-rs
+        nitch
+        peaclock
+        cbonsai
+      ]
+      ++ [ inputs.momoi-say.packages.${pkgs.stdenv.hostPlatform.system}.default ];
   };
 }

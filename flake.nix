@@ -2,6 +2,10 @@
   description = "nyxcraft: NixOS + Hyprland + Quickshell";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    klick = {
+      url = "github:axosis00x/klick";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     flake-parts.url = "github:hercules-ci/flake-parts";
     apple-fonts = {
       url = "github:Lyndeno/apple-fonts.nix";

@@ -18,7 +18,6 @@
     ./utils
     ./applications
     ./extra
-    ./wayclick
   ];
 
   xdg.configFile = {
@@ -39,7 +38,7 @@
     quickshell.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/quickshell";
     themes.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/themes";
     tmux.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/tmux";
-    wayclick.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/wayclick";
+    klick.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/klick";
     yazi.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/yazi";
     zed.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/zed";
     luciole.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/luciole";

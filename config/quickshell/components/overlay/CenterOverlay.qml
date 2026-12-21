@@ -194,8 +194,8 @@ PanelWindow {
         id: shaderService
     }
 
-    WayclickService {
-        id: wayclickService
+    KlickService {
+        id: klickService
     }
 
     ClipboardService {
@@ -418,7 +418,7 @@ PanelWindow {
             controlCenter: controlCenterItem
             serviceManager: serviceManagerItem
             shaderService: shaderService
-            wayclickService: wayclickService
+            klickService: klickService
             widgetsService: root.widgetsService
             settingsWindow: root.settingsWindow
         }

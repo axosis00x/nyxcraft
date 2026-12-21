@@ -18,7 +18,7 @@ Item {
     property var controlCenter: null
     property var serviceManager: null
     property var shaderService: null
-    property var wayclickService: null
+    property var klickService: null
     property var widgetsService: null
     property var settingsWindow: null
 
@@ -36,7 +36,7 @@ Item {
             cmd: "sounds",
             label: "Sound Packs",
             icon: "keyboard",
-            desc: "Change the wayclick sound pack"
+            desc: "Change the klick sound pack"
         },
         {
             cmd: "widgets",
@@ -71,8 +71,8 @@ Item {
     readonly property var allShaders: shaderService ? shaderService.shaders : []
     readonly property var shaderItems: rank(allShaders, s => shaderService.displayName(s), commandArg.trim())
 
-    readonly property var allPacks: wayclickService ? wayclickService.packs : []
-    readonly property var packItems: rank(allPacks, p => wayclickService.displayName(p), commandArg.trim())
+    readonly property var allPacks: klickService ? klickService.packs : []
+    readonly property var packItems: rank(allPacks, p => klickService.displayName(p), commandArg.trim())
 
     readonly property var allWidgets: widgetsService ? widgetsService.widgets : []
     readonly property var widgetItems: rank(allWidgets, w => w.label, commandArg.trim())
@@ -484,7 +484,7 @@ Item {
             closeLauncher();
             return;
         case "sounds":
-            wayclickService.apply(list[index]);
+            klickService.apply(list[index]);
             closeLauncher();
             return;
         case "widgets":
@@ -699,9 +699,9 @@ Item {
             readonly property bool widgetEnabled: isWidget && root.widgetsService && modelData && modelData.id ? root.widgetsService.isEnabled(modelData.id) : false
 
             readonly property string rowIcon: isCommand || isSettings ? (modelData && modelData.icon ? modelData.icon : "") : (isShader ? "blur_on" : (isSound ? "keyboard" : "widgets"))
-            readonly property string rowPrimary: isCommand ? (modelData && modelData.label ? modelData.label : "") : (isShader ? (root.shaderService && modelData ? root.shaderService.displayName(modelData) : "") : (isSound ? (root.wayclickService && modelData ? root.wayclickService.displayName(modelData) : "") : (modelData && modelData.label ? modelData.label : "")))
+            readonly property string rowPrimary: isCommand ? (modelData && modelData.label ? modelData.label : "") : (isShader ? (root.shaderService && modelData ? root.shaderService.displayName(modelData) : "") : (isSound ? (root.klickService && modelData ? root.klickService.displayName(modelData) : "") : (modelData && modelData.label ? modelData.label : "")))
             readonly property string rowSecondary: isCommand ? "/" + modelData.cmd + "  ·  " + modelData.desc : (isSettings ? (modelData && modelData.desc ? modelData.desc : "") : (isShader ? (rowActive ? "Active" : (index === root.selected ? "Previewing" : "")) : (isSound && rowActive ? "Active" : "")))
-            readonly property bool rowActive: isShader ? (root.shaderService && modelData ? modelData === root.shaderService.activeShader : false) : (isSound ? (root.wayclickService && modelData ? modelData === root.wayclickService.activePack : false) : widgetEnabled)
+            readonly property bool rowActive: isShader ? (root.shaderService && modelData ? modelData === root.shaderService.activeShader : false) : (isSound ? (root.klickService && modelData ? modelData === root.klickService.activePack : false) : widgetEnabled)
 
             width: ListView.view.width
             height: root.itemH
