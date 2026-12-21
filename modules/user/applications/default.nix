@@ -15,7 +15,7 @@ in
     };
   };
   imports = [
-    ./spicetify.nix
+    # ./spicetify.nix
     inputs.zen-browser.homeModules.twilight
     inputs.luciole.homeModules.default
     inputs.helium-flake.homeModules.default
