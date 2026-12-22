@@ -20,7 +20,7 @@ Item {
         if (packs.indexOf(packName) === -1)
             return;
         activePack = packName;
-        applyPack.exec(["klick", "--pack", packName]);
+        applyPack.exec(["sg", "input", "-c", "klick --pack " + packName]);
     }
 
     function displayName(packName) {
