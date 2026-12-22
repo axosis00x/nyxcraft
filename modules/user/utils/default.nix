@@ -23,6 +23,7 @@ in
       libsecret
       file
       unzip
+      gh
     ];
   };
 }
