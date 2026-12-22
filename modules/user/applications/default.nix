@@ -32,7 +32,7 @@ in
       settings = {
         general.provider = "youtube";
         playback.gapless = true;
-        appearance.theme = "dark";
+        appearance.theme = "nyxcraft";
       };
     };
     home.packages = with pkgs; [

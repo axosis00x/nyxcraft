@@ -70,6 +70,16 @@ fi
 install_if_present "$theme_dir/tmux.conf" "$HOME/.config/tmux/theme.conf"
 install_if_present "$theme_dir/yazi-flavor.toml" "$HOME/.config/yazi/flavors/nyxcraft.yazi/flavor.toml"
 
+sonora_theme_source="$theme_dir/sonora.json"
+if [ -f "$sonora_theme_source" ]; then
+	sonora_theme_dir="$HOME/.config/sonora/themes"
+	mkdir -p "$sonora_theme_dir"
+	cp "$sonora_theme_source" "$sonora_theme_dir/nyxcraft.json.tmp"
+	mv "$sonora_theme_dir/nyxcraft.json.tmp" "$sonora_theme_dir/nyxcraft.json"
+else
+	echo "nyxcraft: Sonora palette missing for theme '$theme_name'" >&2
+fi
+
 if [ -f "$theme_dir/quickshell.js" ]; then
 	pal() { sed -n "s/^const $1 = \"\(.*\)\"$/\1/p" "$theme_dir/quickshell.js" | grep -o '[0-9a-fA-F]\{6\}$' | sed 's/^/#/'; }
 	bg=$(pal bg) fg=$(pal textPrimary) muted=$(pal textMuted) sub=$(pal textSecondary)

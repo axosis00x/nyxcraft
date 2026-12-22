@@ -7,6 +7,10 @@
 input_path = "templates/quickshell.js.template"
 output_path = "~/.config/themes/dynamic/quickshell.js"
 
+[templates.sonora]
+input_path = "templates/sonora.json.template"
+output_path = "~/.config/themes/dynamic/sonora.json"
+
 [templates.hyprland]
 input_path = "templates/hyprland.lua.template"
 output_path = "~/.config/themes/dynamic/hyprland.lua"
