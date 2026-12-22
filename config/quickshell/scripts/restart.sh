@@ -15,5 +15,5 @@ for _ in $(seq 8); do
 	sleep 0.25
 done
 
-QSG_RENDER_LOOP=basic setsid qs >/dev/null 2>&1 &
+QS_DISABLE_DMABUF=1 QSG_RENDER_LOOP=basic setsid qs >/dev/null 2>&1 &
 disown

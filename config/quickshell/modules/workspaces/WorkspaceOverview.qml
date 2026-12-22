@@ -372,7 +372,7 @@ PanelWindow {
                             active: root.active && !tile.overflow
                             sourceComponent: ScreencopyView {
                                 captureSource: tile.modelData.wayland
-                                live: true
+                                live: false
                                 paintCursor: false
                             }
                         }
