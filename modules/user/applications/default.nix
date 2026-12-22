@@ -27,14 +27,7 @@ in
     programs.luciole.enable = true;
     programs.helium.enable = true;
     programs.klick.enable = true;
-    programs.sonora = {
-      enable = true;
-      settings = {
-        general.provider = "youtube";
-        playback.gapless = true;
-        appearance.theme = "nyxcraft";
-      };
-    };
+    programs.sonora.enable = true;
     home.packages = with pkgs; [
       vesktop
       switcheroo

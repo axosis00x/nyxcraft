@@ -1,0 +1,35 @@
+[appearance]
+ambient_motion = false
+rounding = "subtle"
+theme = "nyxcraft"
+
+[discord]
+badge = "sonora"
+presence = true
+
+[equalizer]
+enabled = true
+
+[general]
+language = "en-US"
+provider = "youtube"
+
+[library]
+folders = ["/home/axosis00x/Music"]
+
+[playback]
+gapless = true
+normalisation = true
+skip_ai_music = true
+sponsorblock = true
+stream_quality = "high"
+
+[player_bar]
+island = "wide"
+island_page = false
+transparent = false
+
+[visualizer]
+[visualizer.screens]
+lyrics = true
+queue = true

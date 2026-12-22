@@ -42,6 +42,8 @@
     yazi.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/yazi";
     zed.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/zed";
     luciole.source = config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/luciole";
+    "sonora/settings.toml".source =
+      config.lib.file.mkOutOfStoreSymlink "${settings.repoPath}/config/sonora/settings.toml";
   };
 
   home.activation.cavaFolderLink = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
