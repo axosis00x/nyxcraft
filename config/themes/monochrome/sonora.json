@@ -5,11 +5,11 @@
   "theme": {
     "background": "#111111",
     "foreground": "#d6d6d6",
-    "muted_foreground": "#bcbcbc",
+    "muted_foreground": "#d6d6d6",
     "muted": "#2f2f2f",
     "border": "#5a5a5a",
-    "secondary": "#484848",
-    "secondary_hover": "#2f2f2f",
+    "secondary": "#181818",
+    "secondary_hover": "#b0b0b066",
     "secondary_active": "#2f2f2f",
     "primary": "#b0b0b0",
     "primary_foreground": "#1e1e1e",
@@ -21,14 +21,18 @@
     "table_head": "#1e1e1e",
     "table_head_foreground": "#bcbcbc",
     "table_row_border": "#5a5a5a",
-    "table_hover": "#181818",
-    "table_active": "#2f2f2f",
+    "table_hover": "#2f2f2f",
+    "table_active": "#484848",
     "table_active_border": "#b0b0b0",
     "progress_bar": "#b0b0b0",
-    "selection": "#2f2f2f",
+    "selection": "#b0b0b066",
     "status_error": "#9a9a9a",
     "status_success": "#909090",
     "status_warning": "#d0d0d0",
-    "status_info": "#b0b0b0"
+    "status_info": "#b0b0b0",
+    "primary_hover": "#b5b5b5",
+    "danger": "#9a9a9a",
+    "danger_foreground": "#1e1e1e",
+    "danger_hover": "#9a9a9a66"
   }
 }

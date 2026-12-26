@@ -5,11 +5,11 @@
   "theme": {
     "background": "#11111b",
     "foreground": "#cdd6f4",
-    "muted_foreground": "#bac2de",
+    "muted_foreground": "#cdd6f4",
     "muted": "#313244",
     "border": "#585b70",
-    "secondary": "#45475a",
-    "secondary_hover": "#313244",
+    "secondary": "#181825",
+    "secondary_hover": "#cba6f766",
     "secondary_active": "#313244",
     "primary": "#cba6f7",
     "primary_foreground": "#1e1e2e",
@@ -21,14 +21,18 @@
     "table_head": "#1e1e2e",
     "table_head_foreground": "#bac2de",
     "table_row_border": "#585b70",
-    "table_hover": "#181825",
-    "table_active": "#313244",
+    "table_hover": "#313244",
+    "table_active": "#45475a",
     "table_active_border": "#cba6f7",
     "progress_bar": "#cba6f7",
-    "selection": "#313244",
+    "selection": "#cba6f766",
     "status_error": "#f38ba8",
     "status_success": "#a6e3a1",
     "status_warning": "#fab387",
-    "status_info": "#89b4fa"
+    "status_info": "#89b4fa",
+    "primary_hover": "#cbacf7",
+    "danger": "#f38ba8",
+    "danger_foreground": "#1e1e2e",
+    "danger_hover": "#f38ba866"
   }
 }
