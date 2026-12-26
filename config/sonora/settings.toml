@@ -1,28 +1,13 @@
-[appearance]
-ambient_motion = false
-rounding = "subtle"
-theme = "nyxcraft"
-
-[discord]
-badge = "sonora"
-presence = true
-
-[equalizer]
-enabled = true
+# Sonora keeps only the settings that differ from their defaults here.
+# See full configuration docs: https://sonorahq.org/docs/settings
 
 [general]
 language = "en-US"
 provider = "youtube"
-
-[library]
-folders = ["/home/axosis00x/Music"]
-
-[playback]
-gapless = true
-normalisation = true
-skip_ai_music = true
-sponsorblock = true
-stream_quality = "high"
+[appearance]
+ambient_motion = false
+rounding = "subtle"
+theme = "nyxcraft"
 
 [player_bar]
 island = "wide"
@@ -33,3 +18,29 @@ transparent = false
 [visualizer.screens]
 lyrics = true
 queue = true
+
+[playback]
+gapless = true
+normalisation = true
+skip_ai_music = true
+sponsorblock = true
+stream_quality = "high"
+
+[equalizer]
+enabled = true
+
+[library]
+folders = ["/home/axosis00x/Music"]
+
+# Where lyrics come from and how they show
+[lyrics]
+
+[lyrics.romanization]
+cyrillic = true
+greek = true
+arabic = true
+other = true
+
+[discord]
+badge = "sonora"
+presence = true
