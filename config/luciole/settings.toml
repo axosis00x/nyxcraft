@@ -6,6 +6,7 @@ directories_first = true
 grid_icon_size = 64
 group_by = "none"
 hidden_last = false
+list_icon_size = 28
 miller_column_width = 767
 preview_width = 433
 show_preview = false
