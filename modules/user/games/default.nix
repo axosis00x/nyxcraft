@@ -7,6 +7,10 @@
 }:
 let
   cfg = config.userSettings.games;
+  polymcPackages = inputs.polymc.packages.${pkgs.stdenv.hostPlatform.system};
+  polymcUnwrapped = polymcPackages.polymc-unwrapped.overrideAttrs (old: {
+    buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.libarchive ];
+  });
   polymcGameWrapper = pkgs.writeShellScriptBin "polymc-game-wrapper" ''
     export LD_PRELOAD=/run/current-system/sw/lib/libSDL3.so
     export ALSOFT_DRIVERS=pulse
@@ -23,7 +27,8 @@ in
       pkgs.umu-launcher
       pkgs.steam
       polymcGameWrapper
-      (inputs.polymc.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+      (polymcPackages.default.override {
+        polymc-unwrapped = polymcUnwrapped;
         gamemodeSupport = pkgs.stdenv.hostPlatform.isLinux;
       })
     ];

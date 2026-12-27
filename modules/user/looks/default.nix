@@ -26,7 +26,7 @@ in
       roboto-mono
       inter
       mononoki
-      iosevka
+      # iosevka
       monaspace
       corefonts
       inputs.apple-fonts.packages.${pkgs.stdenv.hostPlatform.system}.sf-pro

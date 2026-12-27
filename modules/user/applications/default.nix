@@ -33,9 +33,9 @@ in
       switcheroo
       localsend
       obs-studio
-      mission-center
+      # mission-center
       proton-authenticator
-      proton-vpn
+      # proton-vpn
       wireguard-tools
       libreoffice-stable
       zathura

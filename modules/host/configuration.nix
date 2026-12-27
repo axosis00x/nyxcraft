@@ -4,6 +4,18 @@
   settings,
   ...
 }:
+let
+  linux_7_3_7 = pkgs.linux_7_3.override {
+    argsOverride = {
+      version = "7.3.7";
+      modDirVersion = "7.3.7";
+      src = pkgs.fetchurl {
+        url = "mirror://kernel/linux/kernel/v7.x/linux-7.3.7.tar.xz";
+        hash = "sha256-xMu5DBL5DVnkkyC5qwtee33gwV3Vbt5bwMgboWsw5Z0=";
+      };
+    };
+  };
+in
 {
   options.systemSettings = {
     users = lib.mkOption {
@@ -20,7 +32,7 @@
     ../system/sddm
   ];
   config = {
-    boot.kernelPackages = pkgs.linuxPackages_latest;
+    boot.kernelPackages = pkgs.linuxPackagesFor linux_7_3_7;
 
     systemSettings.users = [ settings.username ];
     systemSettings.services.enable = true;
