@@ -30,6 +30,7 @@ in
       clang-tools
       gcc
       cmake
+      bruno
       gnumake
       nixd
       nil
