@@ -262,11 +262,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798255337,
-        "narHash": "sha256-FaQpzcTto38SpXL+nk+0UaopqLKWkeVrcOqocaT6X+Q=",
+        "lastModified": 1798301977,
+        "narHash": "sha256-Q9YuEz3475qRn6ujhOU4kKJ4ap49mVWTBQv8A2D5DsA=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "868397dbc46871925cf61e6501437ea791fab099",
+        "rev": "c719bd8dcf5864f22b6d41f3c4327ea5089d34e3",
         "type": "github"
       },
       "original": {
@@ -388,11 +388,11 @@
         "tomlplusplus": "tomlplusplus"
       },
       "locked": {
-        "lastModified": 1798233099,
-        "narHash": "sha256-fZZGp51uzpWuA8TRtVVeX9Vb9tQJD08AkXdDYqKKrCg=",
+        "lastModified": 1798328554,
+        "narHash": "sha256-ILTNe/xDYPy8bimMsBjZ9LnLm6HPEiMCAqJS26bvVoM=",
         "owner": "PolyMC",
         "repo": "PolyMC",
-        "rev": "01267164455b9b8d7be629d8525122b021846d4d",
+        "rev": "5056ecc277e211cbee265b9d96f0aa23ffab5951",
         "type": "github"
       },
       "original": {
@@ -572,11 +572,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1798162296,
-        "narHash": "sha256-mLRYKcYF8D7DRwSxiGU7TdY2F+4PiQC76HfFA6vZmZw=",
+        "lastModified": 1798339554,
+        "narHash": "sha256-YNtI+2o/0RWHZ5uLhESnlqWEDATl912QRuuk4wTFbEQ=",
         "owner": "sonorahq",
         "repo": "sonora",
-        "rev": "c0e4bfe3a7c3806d5d7b854f294d0be347475c3b",
+        "rev": "db52bb5b3b614b2063f4ff24b81c7fc835683229",
         "type": "github"
       },
       "original": {
