@@ -44,3 +44,4 @@ other = true
 [discord]
 badge = "sonora"
 presence = true
+show_paused = true
