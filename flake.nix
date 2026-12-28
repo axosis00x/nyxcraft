@@ -63,7 +63,7 @@
     };
 
     blood = {
-      url = "github:axosis00x/blood-nix";
+      url = "github:grisetio/blood-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
