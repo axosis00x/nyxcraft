@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 let
@@ -11,7 +12,11 @@ in
   options.userSettings.coding = {
     enable = lib.mkEnableOption "coding";
   };
+  imports = [
+    inputs.blood.homeManagerModules.default
+  ];
   config = lib.mkIf cfg.enable {
+    programs.blood.enable = true;
     home.packages = with pkgs; [
 
       vim

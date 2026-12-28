@@ -29,6 +29,26 @@
         "type": "github"
       }
     },
+    "blood": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798441683,
+        "narHash": "sha256-YewgmKyO6S1xc0AP+DXH3BA8OwLp6pdzg6+F+Sjo8MM=",
+        "owner": "axosis00x",
+        "repo": "blood-nix",
+        "rev": "0ca17c44f52d87107aabdeb1e63184cd355545b1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "axosis00x",
+        "repo": "blood-nix",
+        "type": "github"
+      }
+    },
     "blueprint": {
       "inputs": {
         "nixpkgs": [
@@ -404,6 +424,7 @@
     "root": {
       "inputs": {
         "apple-fonts": "apple-fonts",
+        "blood": "blood",
         "flake-parts": "flake-parts",
         "helium-flake": "helium-flake",
         "home-manager": "home-manager",
