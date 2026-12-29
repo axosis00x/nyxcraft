@@ -1,15 +1,18 @@
 {
+  "completions": {
+    "lsp": true
+  },
   "outline_panel": {
-    "dock": "left"
+    "dock": "left",
   },
   "collaboration_panel": {
-    "dock": "left"
+    "dock": "left",
   },
   "git_panel": {
-    "dock": "left"
+    "dock": "left",
   },
   "markdown_preview": {
-    "font_size": 16.0
+    "font_size": 16.0,
   },
   "cli_default_open_behavior": "new_window",
   "ui_font_weight": 400.0,
@@ -28,7 +31,7 @@
   },
   "agent": {
     "threads_sidebar": {
-      "position": "right"
+      "position": "right",
     },
     "dock": "right",
     "favorite_models": [],
@@ -51,9 +54,9 @@
     "github-copilot-cli": {
       "default_config_options": {
         "mode": "https://agentclientprotocol.com/protocol/session-modes#autopilot",
-        "model": "auto"
+        "model": "auto",
       },
-      "type": "registry"
+      "type": "registry",
     },
     "codex-acp": {
       "default_config_options": {
@@ -69,5 +72,22 @@
     "mode": "dark",
     "light": "One Dark Pro Max",
     "dark": "One Dark Pro Max",
+  },
+  "lsp_document_colors": "background",
+  "languages": {
+    "CSS": {
+      "language_servers": [
+        "tailwindcss-intellisense-css",
+        "!vscode-css-language-server",
+        "...",
+      ],
+    },
+  },
+  "lsp": {
+    "tailwindcss-language-server": {
+      "settings": {
+        "classFunctions": ["cn", "clsx", "cva"],
+      },
+    },
   },
 }
