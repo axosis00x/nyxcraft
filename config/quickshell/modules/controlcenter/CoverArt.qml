@@ -1,5 +1,6 @@
 import Quickshell.Widgets
 import QtQuick
+import "../../components/material"
 import "../../theme" as Palette
 
 ClippingRectangle {
@@ -10,13 +11,11 @@ ClippingRectangle {
     radius: Palette.Theme.radiusMedium
     color: Palette.Theme.surfaceContainerHigh
 
-    Text {
+    Icon {
         anchors.centerIn: parent
         visible: art.status !== Image.Ready
         text: "music_note"
         color: Palette.Theme.textMuted
-        font.family: Palette.Theme.fontIcons
-        font.weight: Palette.Theme.iconWeight
         font.pixelSize: Math.round(root.height * 0.4)
     }
 

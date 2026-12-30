@@ -69,11 +69,9 @@ Item {
             }
         }
 
-        Text {
+        StyledText {
             anchors.centerIn: parent
             text: root.text
-            color: Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: root.size > 80 ? Palette.Theme.fontSizeTitle : Palette.Theme.fontSizeBody
             font.weight: Font.DemiBold
         }
@@ -86,21 +84,19 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 1
 
-        Text {
+        StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.label
             color: Palette.Theme.textSecondary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeSmall
             font.weight: Font.Medium
         }
 
-        Text {
+        StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: root.caption !== ""
             text: root.caption
             color: Palette.Theme.textMuted
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeXs
         }
     }

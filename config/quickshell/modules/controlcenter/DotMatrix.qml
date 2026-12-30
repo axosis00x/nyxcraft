@@ -230,7 +230,7 @@ Item {
     scale: mouse.pressed && !mouse.painting && !mouse.pressedButton ? 0.97 : 1
 
     Behavior on scale {
-        SpatialMotion {
+        SpringMotion {
             fast: true
             bouncy: true
         }
@@ -280,7 +280,7 @@ Item {
                 opacity: 0.08 + 0.92 * Math.max(root.level(col, row, root.phase, root.mode), root.touch(index, col, row, root.tick))
 
                 Behavior on opacity {
-                    EffectMotion {}
+                    FadeMotion {}
                 }
             }
         }
@@ -297,15 +297,13 @@ Item {
         opacity: root.shown || nameFlash.running ? 1 : 0
 
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
 
-        Text {
+        StyledText {
             id: nameText
             anchors.centerIn: parent
             text: root.modeNames[root.mode] + (root.paused ? "  ·  paused" : "")
-            color: Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeXs
             font.weight: Font.DemiBold
         }
@@ -330,12 +328,12 @@ Item {
             y: root.shown ? 0 : 6
 
             Behavior on y {
-                EffectMotion {}
+                FadeMotion {}
             }
         }
 
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
 
         Row {
@@ -478,7 +476,7 @@ Item {
         scale: down ? 0.85 : 1
 
         Behavior on scale {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
                 bouncy: true
             }
@@ -490,12 +488,10 @@ Item {
             pressed: button.down
         }
 
-        Text {
+        Icon {
             anchors.centerIn: parent
             text: button.icon
             color: button.on ? Palette.Theme.accent : (button.hovered ? Palette.Theme.textPrimary : Palette.Theme.textSecondary)
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
             font.pixelSize: Palette.Theme.iconSizeSmall
 
             Behavior on color {

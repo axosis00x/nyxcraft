@@ -46,12 +46,9 @@ Item {
             Layout.fillWidth: true
             spacing: 0
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: Qt.locale().standaloneMonthName(root.month) + " " + root.year
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
-                font.pixelSize: Palette.Theme.fontSizeBody
                 font.weight: Font.DemiBold
             }
 
@@ -81,7 +78,7 @@ Item {
             Repeater {
                 model: ["M", "T", "W", "T", "F", "S", "S"]
 
-                Text {
+                StyledText {
                     required property string modelData
                     required property int index
                     Layout.fillWidth: true
@@ -90,7 +87,6 @@ Item {
                     text: modelData
 
                     color: index >= 5 ? Palette.Theme.purple : Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeXs
                     font.weight: Font.DemiBold
                 }
@@ -118,11 +114,10 @@ Item {
                         visible: cell.isToday
                     }
 
-                    Text {
+                    StyledText {
                         anchors.centerIn: parent
                         text: cell.modelData > 0 ? cell.modelData : ""
                         color: cell.isToday ? Palette.Theme.accentText : (cell.weekend ? Palette.Theme.purple : Palette.Theme.textSecondary)
-                        font.family: Palette.Theme.fontSans
                         font.pixelSize: Palette.Theme.fontSizeXs
                         font.weight: cell.isToday ? Font.DemiBold : Font.Normal
                     }

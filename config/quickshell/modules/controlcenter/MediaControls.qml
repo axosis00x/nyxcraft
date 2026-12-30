@@ -2,45 +2,42 @@ import QtQuick
 import "../../components/material"
 import "../../theme" as Palette
 
+// Shuffle and repeat only show when the player has them.
 Row {
     id: root
 
     property var player: null
-
-    property bool compact: false
-
-    readonly property real playSize: compact ? 36 : 52
-    readonly property real sideSize: compact ? 30 : 40
     readonly property bool playing: player ? player.isPlaying : false
 
-    spacing: compact ? 6 : 14
+    spacing: 6
+
+    ShuffleButton {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: supported
+        player: root.player
+    }
 
     IconButton {
         anchors.verticalCenter: parent.verticalCenter
         icon: "skip_previous"
-        implicitWidth: root.sideSize
-        implicitHeight: root.sideSize
-        iconSize: root.compact ? Palette.Theme.iconSize : Palette.Theme.iconSizeLarge
         iconColor: Palette.Theme.textPrimary
         enabled: root.player ? root.player.canGoPrevious : false
-        opacity: enabled ? 1 : 0.35
         onClicked: root.player.previous()
     }
 
     Rectangle {
-        id: play
         anchors.verticalCenter: parent.verticalCenter
-        width: root.playSize
-        height: root.playSize
+        width: 36
+        height: 36
         radius: Math.min(height / 2, root.playing ? Palette.Theme.radiusLarge : Palette.Theme.radiusMedium)
         color: Palette.Theme.accent
         scale: playMouse.pressed ? 0.9 : 1
 
         Behavior on radius {
-            SpatialMotion {}
+            SpringMotion {}
         }
         Behavior on scale {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
                 bouncy: true
             }
@@ -53,13 +50,11 @@ Row {
             pressed: playMouse.pressed
         }
 
-        Text {
+        Icon {
             anchors.centerIn: parent
             text: root.playing ? "pause" : "play_arrow"
             color: Palette.Theme.accentText
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
-            font.pixelSize: root.compact ? Palette.Theme.iconSizeLarge : Palette.Theme.iconSizeLarge * 1.3
+            font.pixelSize: Palette.Theme.iconSizeLarge
         }
 
         MouseArea {
@@ -75,12 +70,14 @@ Row {
     IconButton {
         anchors.verticalCenter: parent.verticalCenter
         icon: "skip_next"
-        implicitWidth: root.sideSize
-        implicitHeight: root.sideSize
-        iconSize: root.compact ? Palette.Theme.iconSize : Palette.Theme.iconSizeLarge
         iconColor: Palette.Theme.textPrimary
         enabled: root.player ? root.player.canGoNext : false
-        opacity: enabled ? 1 : 0.35
         onClicked: root.player.next()
+    }
+
+    RepeatButton {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: supported
+        player: root.player
     }
 }
