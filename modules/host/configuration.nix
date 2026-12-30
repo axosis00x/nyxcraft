@@ -43,8 +43,6 @@ in
 
     services.journald.settings.Journal.Storage = "persistent";
     services.gnome.gnome-keyring.enable = true;
-    services.displayManager.ly.enable = false;
-    security.pam.services.ly.enableGnomeKeyring = true;
     security.polkit.enable = true;
     environment.sessionVariables.RES_OPTIONS = "no-aaaa";
 
