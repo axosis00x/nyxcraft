@@ -1,4 +1,12 @@
-{ config, settings, ... }:
+{
+  config,
+  lib,
+  settings,
+  ...
+}:
+let
+  hostHome = ../../hosts + "/${settings.hostname}/home.nix";
+in
 {
   imports = [
     ./configuration.nix
@@ -12,7 +20,8 @@
           imports = [
             ./home.nix
             ../user
-          ];
+          ]
+          ++ lib.optional (builtins.pathExists hostHome) hostHome;
           home.username = user;
           home.homeDirectory = config.users.users.${user}.home;
           programs.ssh.settings."github.com" = {
