@@ -62,9 +62,9 @@ Item {
         onIsIdleChanged: {
             if (isIdle) {
                 if (!root.keepAwake)
-                    dpmsOn.exec(["hyprctl", "dispatch", "dpms", "off"]);
+                    dpmsOn.exec(["hyprctl", "dispatch", "hl.dsp.dpms({ action = \"off\" })"]);
             } else
-                dpmsOff.exec(["sh", "-c", "hyprctl dispatch dpms on; brightnessctl -r"]);
+                dpmsOff.exec(["sh", "-c", "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'; brightnessctl -r"]);
         }
     }
 
@@ -124,7 +124,7 @@ Item {
                 if (data.indexOf("boolean true") !== -1)
                     root.lockScreen.lock();
                 else if (data.indexOf("boolean false") !== -1)
-                    dpmsOff.exec(["sh", "-c", "hyprctl dispatch dpms on; brightnessctl -r"]);
+                    dpmsOff.exec(["sh", "-c", "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'; brightnessctl -r"]);
             }
         }
 
