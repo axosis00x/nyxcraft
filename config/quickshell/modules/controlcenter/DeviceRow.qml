@@ -44,14 +44,11 @@ Item {
                 mipmap: true
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 visible: root.iconSource === "" && root.iconGlyph !== ""
                 text: root.iconGlyph
                 color: root.active ? Palette.Theme.accent : Palette.Theme.textSecondary
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
@@ -62,20 +59,16 @@ Item {
             spacing: 2
             Layout.alignment: Qt.AlignVCenter
 
-            Text {
+            StyledText {
                 text: root.title
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
-                font.pixelSize: Palette.Theme.fontSizeBody
                 font.weight: Font.Medium
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
 
-            Text {
+            StyledText {
                 text: root.subtitle
                 color: Palette.Theme.textMuted
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeXs
                 elide: Text.ElideRight
                 Layout.fillWidth: true
@@ -83,7 +76,7 @@ Item {
             }
         }
 
-        ActionChip {
+        Chip {
             visible: root.actionLabel !== ""
             label: root.actionLabel
             active: root.active

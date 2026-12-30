@@ -19,13 +19,13 @@ Rectangle {
     scale: mouse.pressed ? 0.985 : 1
 
     Behavior on radius {
-        SpatialMotion {}
+        SpringMotion {}
     }
     Behavior on color {
         ColorMotion {}
     }
     Behavior on scale {
-        SpatialMotion {
+        SpringMotion {
             fast: true
             bouncy: true
         }
@@ -60,7 +60,7 @@ Rectangle {
             color: root.active ? Palette.Theme.accent : Palette.Theme.surfaceContainerHigh
 
             Behavior on radius {
-                SpatialMotion {
+                SpringMotion {
                     fast: true
                 }
             }
@@ -68,13 +68,10 @@ Rectangle {
                 ColorMotion {}
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 text: root.icon
                 color: root.active ? Palette.Theme.bg : Palette.Theme.textSecondary
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
             }
         }
 
@@ -82,21 +79,17 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 0
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.title
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
-                font.pixelSize: Palette.Theme.fontSizeBody
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.subtitle
                 color: root.active ? Palette.Theme.accent : Palette.Theme.textMuted
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeXs
                 elide: Text.ElideRight
             }

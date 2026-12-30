@@ -5,18 +5,15 @@ import Quickshell.Networking
 import QtQuick
 import QtQuick.Layouts
 import "../../components/material"
+import "../../services"
 import "../../theme" as Palette
-import "../notification"
 
-Item {
+PopupPanel {
     id: root
 
-    visible: false
+    focus: false
+    required property var levelsService
 
-    readonly property bool closing: closeTimer.running
-
-    property real maxWidth: 4000
-    property real maxHeight: 4000
     property var notificationCenter
     property var bar
 
@@ -24,11 +21,6 @@ Item {
     property var idleService: null
     property string powerProfile: "balanced"
     property bool powerProfileLoaded: false
-    property real volumeValue: 0.5
-    property bool volumeMuted: false
-    property real brightnessValue: 0.5
-    property real micValue: 0.5
-    property bool micMuted: false
     property string detailMode: "none"
 
     readonly property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi) || null
@@ -56,9 +48,6 @@ Item {
     property bool pendingQuiet: false
     property var pendingDevice: null
     property bool pendingDeviceConnecting: false
-    property bool showVolumeOsdOnRead: false
-    property bool showBrightnessOsdOnRead: false
-    property bool showMicOsdOnRead: false
     readonly property bool dndEnabled: toggleState.dnd
 
     readonly property bool hyprsunsetEnabled: toggleState.hyprsunset
@@ -93,7 +82,6 @@ Item {
 
     readonly property bool keepAwake: idleService ? idleService.keepAwake : false
 
-    readonly property real minLevel: 0.05
     readonly property var notifications: notificationCenter ? notificationCenter.notifications : []
     readonly property int notificationCount: notificationCenter ? notificationCenter.count : 0
     readonly property bool showingDetail: detailMode !== "none"
@@ -121,6 +109,8 @@ Item {
         }
     ]
     property int tab: 0
+    // Set while opening on a specific tab, which beats the start-tab setting.
+    property bool tabRequested: false
     onVisibleChanged: if (visible)
         overviewPage.reset()
 
@@ -129,8 +119,10 @@ Item {
         if (i < 0)
             return;
         tab = i;
-        if (!visible || closing)
-            openControlCenter();
+        if (!visible || closing) {
+            tabRequested = true;
+            open();
+        }
     }
 
     readonly property real controlsHeight: showingDetail ? Math.max(320, Math.min(maxHeight - 4, 380)) : controlsColumn.implicitHeight + 20
@@ -144,9 +136,6 @@ Item {
         id: systemStats
         running: root.visible && (root.tab === 0 || root.tab === 3)
     }
-
-    signal aboutToOpen
-    signal aboutToClose
 
     FileView {
         id: toggleStateFile
@@ -183,66 +172,42 @@ Item {
         root.applyScreenTone(toggleState.hyprsunset);
     }
 
-    function clampLevel(value) {
-        return Math.max(minLevel, Math.min(1, value));
+    IpcHandler {
+        target: "controlcenter"
+        function toggle(): void {
+            root.toggle();
+        }
+        function open(): void {
+            root.open();
+        }
+        function close(): void {
+            root.close();
+        }
+        function tab(name: string): void {
+            root.openTab(name);
+        }
+        function wifi(): void {
+            root.open();
+            root.detailMode = "wifi";
+        }
+        function bluetooth(): void {
+            root.open();
+            root.detailMode = "bluetooth";
+        }
     }
+
+    onAboutToOpen: {
+        refreshAll();
+        if (!tabRequested && Palette.Theme.dashStart !== "last")
+            tab = tabs.findIndex(t => t.id === Palette.Theme.dashStart);
+        tabRequested = false;
+    }
+    onAboutToClose: detailMode = "none"
 
     function refreshAll() {
         readPowerProfile();
-        readVolume();
-        readBrightness();
-        readMic();
+        levelsService.refresh();
         syncDnd();
-    }
-
-    function syncVolumeFromBar(value, muted) {
-        volumeValue = clampLevel(value);
-        volumeMuted = muted;
-    }
-
-    function syncBrightnessFromBar(value) {
-        brightnessValue = clampLevel(value);
-    }
-
-    function syncFromBar() {
-        if (!root.bar)
-            return;
-        syncVolumeFromBar(root.bar.currentVolume, root.bar.currentVolumeMuted);
-        syncBrightnessFromBar(root.bar.currentBrightness);
-    }
-
-    function openControlCenter() {
-        if (root.bar && typeof root.bar.closeLauncher === "function")
-            root.bar.closeLauncher();
-        if (root.visible && !closing)
-            return;
-        closeTimer.stop();
-        aboutToOpen();
-        syncFromBar();
-        refreshAll();
-        visible = true;
-    }
-
-    function closeControlCenter(immediate) {
-        if (!root.visible)
-            return;
-        if (!closing)
-            aboutToClose();
-        detailMode = "none";
-        if (immediate) {
-            closeTimer.stop();
-            visible = false;
-            return;
-        }
-        if (!closing)
-            closeTimer.start();
-    }
-
-    function toggleControlCenter() {
-        if (visible && !closing)
-            closeControlCenter();
-        else
-            openControlCenter();
     }
 
     function toggleWifi() {
@@ -310,14 +275,12 @@ Item {
     }
 
     function wifiSubtitle(n) {
-        if (n.stateChanging)
-            return n.connected ? "Disconnecting…" : "Connecting…";
         return [isOpenNetwork(n) ? "Open" : WifiSecurityType.toString(n.security), Math.round(n.signalStrength * 100) + "%"].join("  ·  ");
     }
 
     function wifiAction(n) {
         if (n.stateChanging)
-            return "…";
+            return n.connected ? "Disconnecting…" : "Connecting…";
         return n.connected ? "Disconnect" : "Connect";
     }
 
@@ -460,7 +423,7 @@ Item {
 
     function bluetoothAction(d) {
         if (bluetoothBusy(d))
-            return "…";
+            return bluetoothSubtitle(d);
         return d.connected ? "Disconnect" : (d.paired ? "Connect" : "Pair");
     }
 
@@ -541,95 +504,12 @@ Item {
         detailMode = "none";
     }
 
-    function readVolume() {
-        volumeRead.exec(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]);
-    }
-
-    function parseVolume(data) {
-        var match = data.match(/Volume:\s+([0-9.]+)/);
-        if (!match || match.length < 2)
-            return;
-        var level = Number(match[1]);
-        if (isNaN(level))
-            return;
-        volumeValue = level;
-        volumeMuted = /MUTED/.test(data);
-        if (root.bar && typeof root.bar.syncVolumeFromControlCenter === "function")
-            root.bar.syncVolumeFromControlCenter(volumeValue, volumeMuted, showVolumeOsdOnRead);
-        showVolumeOsdOnRead = false;
-    }
-
-    function setVolume(value) {
-        volumeValue = clampLevel(value);
-        showVolumeOsdOnRead = true;
-        if (root.bar && typeof root.bar.syncVolumeFromControlCenter === "function")
-            root.bar.syncVolumeFromControlCenter(volumeValue, volumeMuted, true);
-        volumeSet.exec(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", Math.round(volumeValue * 100) + "%"]);
-    }
-
-    function toggleMute() {
-        showVolumeOsdOnRead = true;
-        volumeMute.exec(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
-    }
-
     function openWiremix() {
         wiremixLaunch.exec(["kitty", "--class", "wiremix", "-e", "wiremix"]);
     }
 
-    function readBrightness() {
-        brightnessRead.exec(["brightnessctl", "-m"]);
-    }
-
-    function parseBrightness(data) {
-        var parts = data.trim().split(",");
-        if (parts.length < 5)
-            return;
-        var percent = Number(parts[3].replace("%", ""));
-        if (isNaN(percent))
-            return;
-        brightnessValue = percent / 100;
-        if (root.bar && typeof root.bar.syncBrightnessFromControlCenter === "function")
-            root.bar.syncBrightnessFromControlCenter(brightnessValue, showBrightnessOsdOnRead);
-        showBrightnessOsdOnRead = false;
-    }
-
-    function setBrightness(value) {
-        brightnessValue = clampLevel(value);
-        showBrightnessOsdOnRead = true;
-        if (root.bar && typeof root.bar.syncBrightnessFromControlCenter === "function")
-            root.bar.syncBrightnessFromControlCenter(brightnessValue, true);
-        brightnessSet.exec(["brightnessctl", "set", Math.round(brightnessValue * 100) + "%"]);
-    }
-
-    function readMic() {
-        micRead.exec(["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]);
-    }
-
-    function parseMic(data) {
-        var match = data.match(/Volume:\s+([0-9.]+)/);
-        if (!match || match.length < 2)
-            return;
-        var level = Number(match[1]);
-        if (isNaN(level))
-            return;
-        micValue = level;
-        micMuted = /MUTED/.test(data);
-        showMicOsdOnRead = false;
-    }
-
-    function setMic(value) {
-        micValue = clampLevel(value);
-        showMicOsdOnRead = true;
-        micSet.exec(["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", Math.round(micValue * 100) + "%"]);
-    }
-
-    function toggleMicMute() {
-        showMicOsdOnRead = true;
-        micMute.exec(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
-    }
-
     function micIcon() {
-        return root.micMuted ? "\ue02b" : "\ue029";
+        return root.levelsService.micMuted ? "\ue02b" : "\ue029";
     }
 
     function wifiIcon() {
@@ -645,11 +525,14 @@ Item {
     }
 
     function networkSubtitle() {
-        var current = root.wifiDevice ? root.wifiDevice.networks.values.find(n => n.connected) : null;
+        var networks = root.wifiDevice ? root.wifiDevice.networks.values : [];
+        var current = networks.find(n => n.connected);
         if (root.ethernetConnected)
             return current ? "Wired + " + current.name : "Wired";
         if (!root.wifiEnabled)
             return "Off";
+        if (networks.some(n => n.stateChanging && !n.connected))
+            return "Connecting…";
         return current ? current.name : "Not connected";
     }
 
@@ -678,6 +561,8 @@ Item {
             return "Unavailable";
         if (!root.bluetoothEnabled)
             return "Off";
+        if (root.bluetoothDevices.some(d => d.state === BluetoothDeviceState.Connecting))
+            return "Connecting…";
         var connected = root.bluetoothDevices.filter(d => d.connected);
         return connected.length === 1 ? connected[0].name : connected.length > 1 ? connected.length + " devices" : "On";
     }
@@ -736,15 +621,15 @@ Item {
     }
 
     function volumeIcon() {
-        if (root.volumeMuted || root.volumeValue <= 0.01)
+        if (root.levelsService.muted || root.levelsService.volume <= 0.01)
             return "\ue04f";
-        if (root.volumeValue < 0.5)
+        if (root.levelsService.volume < 0.5)
             return "\ue04d";
         return "\ue050";
     }
 
     function brightnessIcon() {
-        if (root.brightnessValue < 0.5)
+        if (root.levelsService.brightness < 0.5)
             return "\ue1ab";
         return "\ue1ac";
     }
@@ -809,12 +694,6 @@ Item {
             root.bluetoothAdapter.enabled = true
     }
 
-    Timer {
-        id: closeTimer
-        interval: 180
-        onTriggered: root.visible = false
-    }
-
     Process {
         id: powerProfileRead
         command: ["powerprofilesctl", "get"]
@@ -834,46 +713,6 @@ Item {
     }
 
     Process {
-        id: volumeRead
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
-
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: data => root.parseVolume(data)
-        }
-    }
-
-    Process {
-        id: volumeSet
-        onExited: root.readVolume()
-    }
-
-    Process {
-        id: volumeMute
-        onExited: root.readVolume()
-    }
-
-    Process {
-        id: micRead
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]
-
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: data => root.parseMic(data)
-        }
-    }
-
-    Process {
-        id: micSet
-        onExited: root.readMic()
-    }
-
-    Process {
-        id: micMute
-        onExited: root.readMic()
-    }
-
-    Process {
         id: wiremixLaunch
     }
 
@@ -886,25 +725,10 @@ Item {
     }
 
     Process {
-        id: brightnessRead
-        command: ["brightnessctl", "-m"]
-
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: data => root.parseBrightness(data)
-        }
-    }
-
-    Process {
-        id: brightnessSet
-        onExited: root.readBrightness()
-    }
-
-    Process {
         id: hyprsunsetSet
     }
 
-    DashTabs {
+    Tabs {
         id: dashTabs
         anchors.top: parent.top
         anchors.left: parent.left
@@ -922,12 +746,12 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        DashPage {
+        TabPage {
             anchors.fill: parent
             index: 0
             current: root.tab
 
-            DashOverview {
+            OverviewTab {
                 id: overviewPage
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -938,12 +762,12 @@ Item {
             }
         }
 
-        DashPage {
+        TabPage {
             anchors.fill: parent
             index: 2
             current: root.tab
 
-            DashNotifications {
+            NotificationsTab {
                 id: notificationsPage
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -952,12 +776,12 @@ Item {
             }
         }
 
-        DashPage {
+        TabPage {
             anchors.fill: parent
             index: 3
             current: root.tab
 
-            DashPerformance {
+            PerformanceTab {
                 id: performancePage
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -978,14 +802,14 @@ Item {
         enabled: shown
 
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
 
         transform: Translate {
             x: controlsPage.shown ? 0 : (root.tab > 1 ? -28 : 28)
 
             Behavior on x {
-                SpatialMotion {}
+                SpringMotion {}
             }
         }
 
@@ -1004,13 +828,13 @@ Item {
                 visible: opacity > 0.01
 
                 Behavior on opacity {
-                    EffectMotion {
+                    FadeMotion {
                         fast: false
                     }
                 }
 
                 Behavior on scale {
-                    SpatialMotion {
+                    SpringMotion {
                         bouncy: true
                     }
                 }
@@ -1025,8 +849,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 10
 
-                        PixelGlyphPanel {
-
+                        DotMatrix {
                             visible: Palette.Theme.showGlyph
                             Layout.preferredWidth: connectionRows.implicitHeight
                             Layout.preferredHeight: connectionRows.implicitHeight
@@ -1081,27 +904,27 @@ Item {
                                     Layout.fillWidth: true
                                     iconGlyph: root.volumeIcon()
                                     accent: Palette.Theme.blue
-                                    value: root.volumeValue
-                                    onIconClicked: root.toggleMute()
+                                    value: root.levelsService.volume
+                                    onIconClicked: root.levelsService.toggleMute()
                                     onIconRightClicked: root.openWiremix()
-                                    onValueRequested: value => root.setVolume(value)
+                                    onValueRequested: value => root.levelsService.setVolume(value)
                                 }
 
                                 ControlSlider {
                                     Layout.fillWidth: true
                                     iconGlyph: root.brightnessIcon()
                                     accent: Palette.Theme.yellow
-                                    value: root.brightnessValue
-                                    onValueRequested: value => root.setBrightness(value)
+                                    value: root.levelsService.brightness
+                                    onValueRequested: value => root.levelsService.setBrightness(value)
                                 }
 
                                 ControlSlider {
                                     Layout.fillWidth: true
                                     iconGlyph: root.micIcon()
                                     accent: Palette.Theme.purple
-                                    value: root.micValue
-                                    onIconClicked: root.toggleMicMute()
-                                    onValueRequested: value => root.setMic(value)
+                                    value: root.levelsService.mic
+                                    onIconClicked: root.levelsService.toggleMicMute()
+                                    onValueRequested: value => root.levelsService.setMic(value)
                                 }
                             }
                         }
@@ -1183,13 +1006,13 @@ Item {
                 visible: opacity > 0.01
 
                 Behavior on opacity {
-                    EffectMotion {
+                    FadeMotion {
                         fast: false
                     }
                 }
 
                 Behavior on scale {
-                    SpatialMotion {
+                    SpringMotion {
                         bouncy: true
                     }
                 }
@@ -1209,11 +1032,8 @@ Item {
                             onClicked: root.closeDetailWindow(true)
                         }
 
-                        Text {
+                        StyledText {
                             text: root.detailMode === "wifi" ? "Wi-Fi" : "Bluetooth"
-                            color: Palette.Theme.textPrimary
-                            font.family: Palette.Theme.fontSans
-                            font.pixelSize: Palette.Theme.fontSizeBody
                             font.weight: Font.DemiBold
                         }
 
@@ -1237,11 +1057,10 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
 
-                        Text {
+                        StyledText {
                             anchors.centerIn: parent
                             text: root.detailMode === "wifi" ? (!root.wifiEnabled ? "Wi-Fi is off" : root.wifiScanning ? "Scanning…" : "No networks") : (!root.bluetoothEnabled ? "Bluetooth is off" : root.bluetoothScanning ? "Looking for devices…" : "No devices")
                             color: Palette.Theme.textMuted
-                            font.family: Palette.Theme.fontSans
                             font.pixelSize: Palette.Theme.fontSizeSmall
                             visible: detailList.count === 0
                         }
@@ -1281,7 +1100,7 @@ Item {
 
                                 width: ListView.view.width
 
-                                Text {
+                                StyledText {
                                     visible: entry.firstOfSection
                                     text: entry.section
                                     color: Palette.Theme.textMuted
@@ -1328,7 +1147,7 @@ Item {
                     visible: opacity > 0.01
 
                     Behavior on opacity {
-                        EffectMotion {}
+                        FadeMotion {}
                     }
 
                     Connections {
@@ -1371,11 +1190,10 @@ Item {
                         scale: root.authVisible ? 1 : 0.92
 
                         Behavior on scale {
-                            SpatialMotion {}
+                            SpringMotion {}
                         }
 
                         MouseArea {
-
                             anchors.fill: parent
                         }
 
@@ -1398,12 +1216,10 @@ Item {
                                     ColorMotion {}
                                 }
 
-                                Text {
+                                Icon {
                                     anchors.centerIn: parent
                                     text: "wifi_password"
                                     color: authLayer.hasError ? Palette.Theme.errorColor : Palette.Theme.accent
-                                    font.family: Palette.Theme.fontIcons
-                                    font.weight: Palette.Theme.iconWeight
                                     font.pixelSize: Palette.Theme.iconSizeLarge
                                 }
                             }
@@ -1412,23 +1228,20 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 4
 
-                                Text {
+                                StyledText {
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter
                                     text: root.authNetwork ? root.authNetwork.name : ""
-                                    color: Palette.Theme.textPrimary
-                                    font.family: Palette.Theme.fontSans
                                     font.pixelSize: Palette.Theme.fontSizeTitle
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
 
-                                Text {
+                                StyledText {
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter
                                     text: root.authNetwork ? "Enter the password for this " + WifiSecurityType.toString(root.authNetwork.security) + " network" : ""
                                     color: Palette.Theme.textMuted
-                                    font.family: Palette.Theme.fontSans
                                     font.pixelSize: Palette.Theme.fontSizeXs
                                     wrapMode: Text.WordWrap
                                 }
@@ -1452,11 +1265,9 @@ Item {
                                     anchors.rightMargin: 6
                                     spacing: 10
 
-                                    Text {
+                                    Icon {
                                         text: "lock"
                                         color: Palette.Theme.textMuted
-                                        font.family: Palette.Theme.fontIcons
-                                        font.weight: Palette.Theme.iconWeight
                                         font.pixelSize: Palette.Theme.iconSizeSmall
                                     }
 
@@ -1504,12 +1315,10 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 6
 
-                                Text {
+                                Icon {
                                     Layout.alignment: Qt.AlignTop
                                     text: root.authBusy ? "progress_activity" : (authLayer.hasError ? "error" : "info")
                                     color: authLayer.hasError ? Palette.Theme.errorColor : (root.authBusy ? Palette.Theme.accent : Palette.Theme.textMuted)
-                                    font.family: Palette.Theme.fontIcons
-                                    font.weight: Palette.Theme.iconWeight
                                     font.pixelSize: Palette.Theme.iconSizeSmall
 
                                     RotationAnimator on rotation {
@@ -1523,11 +1332,10 @@ Item {
                                     }
                                 }
 
-                                Text {
+                                StyledText {
                                     Layout.fillWidth: true
                                     text: root.authBusy ? "Connecting…" : (authLayer.hasError ? root.authError : root.passwordHint(root.authNetwork))
                                     color: authLayer.hasError ? Palette.Theme.errorColor : Palette.Theme.textMuted
-                                    font.family: Palette.Theme.fontSans
                                     font.pixelSize: Palette.Theme.fontSizeXs
                                     wrapMode: Text.WordWrap
                                 }
@@ -1541,7 +1349,7 @@ Item {
                                     Layout.fillWidth: true
                                 }
 
-                                ActionChip {
+                                Chip {
                                     label: "Cancel"
                                     chipHeight: 34
                                     horizontalPadding: 32
@@ -1549,7 +1357,7 @@ Item {
                                     onClicked: root.cancelWifiAuth()
                                 }
 
-                                ActionChip {
+                                Chip {
                                     label: root.authBusy ? "Connecting…" : "Connect"
                                     active: true
                                     chipHeight: 34
@@ -1560,7 +1368,7 @@ Item {
                                     onClicked: root.submitWifiAuth(authPasswordInput.text)
 
                                     Behavior on opacity {
-                                        EffectMotion {}
+                                        FadeMotion {}
                                     }
                                 }
                             }
