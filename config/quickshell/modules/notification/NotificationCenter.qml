@@ -5,8 +5,8 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
+import "../../services"
 import "../../theme" as Palette
-import "../../components/material"
 
 Scope {
     id: root
@@ -14,13 +14,7 @@ Scope {
 
     property var notificationHistory: []
 
-    property var retainedNotificationLocks: ({})
     property int nextHistoryId: 0
-
-    Component {
-        id: notificationLockFactory
-        RetainableLock {}
-    }
 
     function isExpanded(appName) {
         return !!expandedGroups[appName];
@@ -195,33 +189,43 @@ Scope {
         return "";
     }
 
-    function releaseNotificationLock(historyId) {
-        var locks = Object.assign({}, retainedNotificationLocks);
-        var lock = locks[historyId];
-        if (!lock)
-            return;
-        delete locks[historyId];
-        lock.locked = false;
-        lock.destroy();
-        retainedNotificationLocks = locks;
-    }
-
+    // Apps may send a file or an icon name, which Quickshell passes on as an
+    // image://icon address. Those never fail to load: a missing one comes back as
+    // a checkerboard. The plain address does fail, so the app's icon can step in.
     function notificationImage(notification) {
-        if (!notification)
-            return "";
-
-        if (notification.historyId !== undefined) {
-            return notification.image || "";
-        } else if (notification.image) {
-            return notification.image;
-        }
-        return "";
+        var image = notification ? String(notification.image || "") : "";
+        var prefix = "image://icon/";
+        if (!image.startsWith(prefix))
+            return image;
+        var name = image.slice(prefix.length);
+        if (name.startsWith("/"))
+            return "file://" + name.split("/").map(encodeURIComponent).join("/");
+        return name.startsWith("file:") ? name : Icons.path(name);
     }
 
-    function themeIconPath(iconName) {
-        if (!iconName || !Quickshell.hasThemeIcon(iconName))
-            return "";
-        return Quickshell.iconPath(iconName);
+    // Apps delete their pictures once a message is gone, so every remembered
+    // message keeps its own loaded.
+    Instantiator {
+        model: ScriptModel {
+            values: root.notificationHistory
+            objectProp: "historyId"
+        }
+        delegate: NotificationPicture {
+            required property var modelData
+            source: root.notificationImage(modelData)
+        }
+    }
+
+    // Chat apps edit a message in place rather than sending a new one.
+    function updateRecord(notification) {
+        notificationHistory = notificationHistory.map(record => {
+            if (!record.live || record.notificationId !== notification.id)
+                return record;
+            return Object.assign({}, record, {
+                summary: notification.summary || "Notification",
+                body: notification.body || ""
+            });
+        });
     }
 
     function notificationSourceIcon(notification) {
@@ -235,11 +239,11 @@ Scope {
 
         if (/^image:/i.test(iconName))
             iconName = "";
-        var icon = themeIconPath(iconName);
+        var icon = Icons.path(iconName);
         if (icon)
             return icon;
         var browserIcon = browserIconName(notification);
-        return themeIconPath(browserIcon);
+        return Icons.path(browserIcon);
     }
 
     function remember(notification) {
@@ -253,18 +257,6 @@ Scope {
         }
 
         var historyId = ++nextHistoryId;
-        if (String(notification.image || "").indexOf("image://qsimage") === 0) {
-            var lock = notificationLockFactory.createObject(root, {
-                object: notification,
-                locked: true
-            });
-            if (lock) {
-                var locks = Object.assign({}, retainedNotificationLocks);
-                locks[historyId] = lock;
-                retainedNotificationLocks = locks;
-            }
-        }
-
         records.unshift({
             historyId: historyId,
             notificationId: notification.id,
@@ -286,12 +278,6 @@ Scope {
             perApp[record.appName] = count;
             return count <= 20;
         }).slice(0, 120);
-        var keptHistoryIds = Object.create(null);
-        records.forEach(record => keptHistoryIds[record.historyId] = true);
-        Object.keys(retainedNotificationLocks).forEach(id => {
-            if (!keptHistoryIds[id])
-                root.releaseNotificationLock(id);
-        });
         notificationHistory = records;
     }
 
@@ -300,7 +286,6 @@ Scope {
             return;
         var notification = liveNotification(record);
         notificationHistory = notificationHistory.filter(item => item.historyId !== record.historyId);
-        releaseNotificationLock(record.historyId);
         if (notification)
             notification.dismiss();
     }
@@ -351,7 +336,6 @@ Scope {
         var items = rawNotifications.slice();
         for (var i = 0; i < items.length; i++)
             items[i].dismiss();
-        Object.keys(retainedNotificationLocks).forEach(id => releaseNotificationLock(id));
     }
 
     function hideToast() {
@@ -396,6 +380,8 @@ Scope {
             root.remember(notification);
             root.toastNotification = notification;
 
+            notification.summaryChanged.connect(() => root.updateRecord(notification));
+            notification.bodyChanged.connect(() => root.updateRecord(notification));
             notification.closed.connect(() => {
                 if (root.toastNotification === notification)
                     root.hideToast();
@@ -436,7 +422,7 @@ Scope {
 
     Timer {
         id: toastTimer
-        interval: root.toastNotification && root.toastNotification.urgency === NotificationUrgency.Critical ? 6000 : 2500
+        interval: root.toastNotification && root.toastNotification.urgency === NotificationUrgency.Critical ? Math.max(6000, Palette.Theme.toastSeconds * 1000) : Palette.Theme.toastSeconds * 1000
         onTriggered: root.toastVisible = false
     }
 }

@@ -1,5 +1,4 @@
 import Quickshell.Services.Notifications
-import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import "../../components/material"
@@ -7,28 +6,23 @@ import "../../theme" as Palette
 
 Surface {
     id: card
+    required property var center
     required property var notification
     property bool compact: false
-    property string iconSource: ""
-    property string sourceIconSource: ""
-    property string bodyText: ""
-    property var actionTarget: notification
-    property bool canDismiss: true
-    property bool dismissOnActivate: true
+    readonly property string bodyText: center.scrub(notification.body)
+    readonly property var actionTarget: center.liveNotification(notification)
+    readonly property bool canDismiss: notification.live
+    property bool dismissOnActivate: center.hasDefaultAction(notification)
     property bool expandable: false
     property bool expanded: false
     property int clockTick: 0
-    signal dismissed
     signal activated
     function actionLabel(action) {
         var label = action && action.text ? action.text.trim() : "";
         return /^(activate|default)$/i.test(label) ? "Open" : label;
     }
     function dismissNotification() {
-        card.dismissed();
-
-        if (card.canDismiss && card.actionTarget && card.actionTarget.tracked)
-            card.actionTarget.dismiss();
+        center.dismissRecord(notification);
     }
 
     function timeAgo(receivedAt) {
@@ -59,12 +53,12 @@ Surface {
     outlineColor: Qt.alpha(Palette.Theme.errorColor, 0.5)
 
     Behavior on height {
-        SpatialMotion {
+        SpringMotion {
             fast: true
         }
     }
     Behavior on radius {
-        SpatialMotion {}
+        SpringMotion {}
     }
 
     Timer {
@@ -109,81 +103,11 @@ Surface {
         }
         spacing: 12
 
-        ClippingRectangle {
+        NotificationAvatar {
             Layout.alignment: Qt.AlignTop
-            Layout.preferredWidth: 48
-            implicitWidth: 48
-            implicitHeight: 48
-            radius: Palette.Theme.radiusSmall
-            color: "transparent"
-
-            Image {
-                id: avatar
-                anchors.fill: parent
-                source: card.iconSource
-                fillMode: Image.PreserveAspectCrop
-                smooth: true
-                mipmap: true
-                asynchronous: true
-                sourceSize.width: 128
-                sourceSize.height: 128
-                opacity: status === Image.Ready ? 1 : 0
-                Behavior on opacity {
-                    EffectMotion {
-                        fast: false
-                    }
-                }
-            }
-
-            Image {
-                id: sourceIcon
-                anchors.fill: parent
-                source: card.sourceIconSource
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                asynchronous: true
-                sourceSize.width: 128
-                sourceSize.height: 128
-                visible: avatar.status !== Image.Ready && status === Image.Ready
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                visible: avatar.status !== Image.Ready && sourceIcon.status !== Image.Ready
-                radius: Palette.Theme.radiusSmall
-                color: Qt.tint(Palette.Theme.surfaceContainerHigh, Qt.alpha(card.critical ? Palette.Theme.errorColor : Palette.Theme.hueFor(card.notification ? card.notification.appName : ""), Palette.Theme.stateSelected))
-                border.width: 1
-                border.color: Palette.Theme.outlineSoft
-            }
-
-            Text {
-                anchors.centerIn: parent
-                visible: avatar.status !== Image.Ready && sourceIcon.status !== Image.Ready
-                text: card.critical ? "priority_high" : "notifications"
-
-                color: card.critical ? Palette.Theme.errorColor : Palette.Theme.hueFor(card.notification ? card.notification.appName : "")
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
-            }
-
-            Item {
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                width: 22
-                height: 22
-                visible: avatar.status === Image.Ready && sourceIcon.status === Image.Ready
-
-                Image {
-                    anchors.fill: parent
-                    source: card.sourceIconSource
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    asynchronous: true
-                    sourceSize.width: 64
-                    sourceSize.height: 64
-                }
-            }
+            center: card.center
+            notification: card.notification
+            critical: card.critical
         }
 
         ColumnLayout {
@@ -196,20 +120,17 @@ Surface {
                 Layout.minimumWidth: 0
                 spacing: 6
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     text: card.notification ? (card.notification.summary || "Notification") : ""
-                    color: Palette.Theme.textPrimary
-                    font.family: Palette.Theme.fontSans
-                    font.pixelSize: Palette.Theme.fontSizeBody
                     font.weight: Font.DemiBold
                     wrapMode: Text.WrapAnywhere
                     maximumLineCount: 3
                     elide: Text.ElideRight
                 }
 
-                Text {
+                StyledText {
                     id: timeAgoText
                     visible: text !== ""
                     text: {
@@ -217,7 +138,6 @@ Surface {
                         return card.notification ? card.timeAgo(card.notification.receivedAt) : "";
                     }
                     color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeXs
                 }
 
@@ -228,38 +148,34 @@ Surface {
                     radius: height / 2
                     color: Palette.Theme.accentTonal
 
-                    Text {
+                    StyledText {
                         id: countText
                         anchors.left: parent.left
                         anchors.leftMargin: 7
                         anchors.verticalCenter: parent.verticalCenter
                         text: card.count
                         color: Palette.Theme.accent
-                        font.family: Palette.Theme.fontSans
                         font.pixelSize: Palette.Theme.fontSizeXs
                         font.weight: Font.DemiBold
                     }
 
-                    Text {
+                    Icon {
                         visible: card.expandable
                         anchors.right: parent.right
                         anchors.rightMargin: 4
                         anchors.verticalCenter: parent.verticalCenter
                         text: card.expanded ? "expand_less" : "expand_more"
                         color: Palette.Theme.accent
-                        font.family: Palette.Theme.fontIcons
-                        font.weight: Palette.Theme.iconWeight
                         font.pixelSize: Palette.Theme.iconSizeSmall
                     }
                 }
             }
 
-            Text {
+            StyledText {
                 text: card.bodyText
                 textFormat: Text.PlainText
                 Layout.minimumWidth: 0
                 color: Palette.Theme.textSecondary
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeSmall
                 lineHeight: 1.15
                 wrapMode: Text.WrapAnywhere
@@ -277,7 +193,7 @@ Surface {
                 visible: card.actionTarget && card.actionTarget.actions && card.actionTarget.actions.length > 0
                 Repeater {
                     model: card.actionTarget && card.actionTarget.actions ? card.actionTarget.actions : []
-                    delegate: ActionChip {
+                    delegate: Chip {
                         required property var modelData
                         label: card.actionLabel(modelData)
                         chipHeight: 24
@@ -309,7 +225,7 @@ Surface {
         onClicked: card.dismissNotification()
 
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
     }
 }

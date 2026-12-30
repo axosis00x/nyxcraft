@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import "../../components/material"
 import "../../theme" as Palette
 
 ColumnLayout {
@@ -44,16 +43,11 @@ ColumnLayout {
         NotificationCard {
             id: topCard
             width: parent.width
+            center: root.notificationCenter
             notification: root.group.items[0]
-            iconSource: root.notificationCenter ? root.notificationCenter.notificationImage(root.group.items[0]) : ""
-            sourceIconSource: root.notificationCenter ? root.notificationCenter.notificationSourceIcon(root.group.items[0]) : ""
-            bodyText: root.notificationCenter ? root.notificationCenter.scrub(root.group.items[0].body) : ""
-            actionTarget: root.notificationCenter ? root.notificationCenter.liveNotification(root.group.items[0]) : null
-            canDismiss: root.group.items[0].live
             dismissOnActivate: !root.hasStack && root.notificationCenter && root.notificationCenter.hasDefaultAction(root.group.items[0])
             expandable: root.hasStack
             expanded: root.expanded
-            onDismissed: root.notificationCenter.dismissRecord(root.group.items[0])
             compact: (root.hasStack && !root.expanded) || !root.featured
             count: root.group.items.length
             onActivated: {
@@ -75,15 +69,9 @@ ColumnLayout {
             delegate: NotificationCard {
                 required property var modelData
                 Layout.fillWidth: true
+                center: root.notificationCenter
                 notification: modelData
-                iconSource: root.notificationCenter ? root.notificationCenter.notificationImage(modelData) : ""
-                sourceIconSource: root.notificationCenter ? root.notificationCenter.notificationSourceIcon(modelData) : ""
-                bodyText: root.notificationCenter ? root.notificationCenter.scrub(modelData.body) : ""
-                actionTarget: root.notificationCenter ? root.notificationCenter.liveNotification(modelData) : null
-                canDismiss: modelData.live
-                dismissOnActivate: root.notificationCenter && root.notificationCenter.hasDefaultAction(modelData)
                 onActivated: root.notificationCenter.invokeDefaultAction(modelData)
-                onDismissed: root.notificationCenter.dismissRecord(modelData)
             }
         }
     }
