@@ -65,9 +65,8 @@ Item {
         return "\"address:" + (address.startsWith("0x") ? "" : "0x") + address + "\"";
     }
 
-    // workspace: a number, or "special:name".
-    function moveWindow(address, workspace) {
-        dispatchWithoutWarp("hl.dsp.window.move({workspace = " + JSON.stringify(workspace) + ", window = " + windowSelector(address) + ", follow = false})");
+    function moveWindowToWorkspace(address, id) {
+        dispatchWithoutWarp("hl.dsp.window.move({workspace = " + id + ", window = " + windowSelector(address) + "})");
     }
 
     function toggleSpecial(name) {
