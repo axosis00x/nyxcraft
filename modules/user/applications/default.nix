@@ -20,13 +20,11 @@ in
     inputs.luciole.homeModules.default
     inputs.helium-flake.homeModules.default
     inputs.sonora.homeModules.default
-    inputs.klick.homeModules.default
   ];
   config = lib.mkIf cfg.enable {
     programs.zen-browser.enable = true;
     programs.luciole.enable = true;
     programs.helium.enable = true;
-    programs.klick.enable = true;
     programs.sonora.enable = true;
     home.packages = with pkgs; [
       vesktop
@@ -44,6 +42,7 @@ in
       blanket
       nwg-look
       gnome-disk-utility
+      inputs.klick.packages.${stdenv.hostPlatform.system}.default
     ];
   };
 }

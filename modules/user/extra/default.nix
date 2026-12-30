@@ -18,7 +18,10 @@ in
   ];
 
   config = lib.mkIf cfg.enable {
-    programs.moomer.enable = true;
+    programs.moomer = {
+      enable = true;
+      package = inputs.moomer.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    };
     home.packages =
       with pkgs;
       [
