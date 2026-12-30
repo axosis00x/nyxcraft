@@ -16,14 +16,14 @@ Item {
     enabled: shown
 
     Behavior on opacity {
-        EffectMotion {}
+        FadeMotion {}
     }
 
     transform: Translate {
         x: root.shown ? 0 : (root.index < root.current ? -root.drift : root.drift)
 
         Behavior on x {
-            SpatialMotion {}
+            SpringMotion {}
         }
     }
 }

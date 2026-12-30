@@ -9,7 +9,7 @@ Item {
 
     implicitHeight: 184
 
-    DashCard {
+    Card {
         anchors.fill: parent
         anchors.margins: 10
 

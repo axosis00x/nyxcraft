@@ -25,10 +25,8 @@ Item {
             Layout.leftMargin: 6
             spacing: 8
 
-            Text {
+            StyledText {
                 text: "Notifications"
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeTitle
                 font.weight: Font.DemiBold
             }
@@ -40,12 +38,11 @@ Item {
                 radius: height / 2
                 color: Palette.Theme.accentTonal
 
-                Text {
+                StyledText {
                     id: countText
                     anchors.centerIn: parent
                     text: root.count
                     color: Palette.Theme.accent
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeXs
                     font.weight: Font.DemiBold
                 }

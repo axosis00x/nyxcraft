@@ -64,12 +64,10 @@ Item {
                         anchors.centerIn: parent
                         spacing: 5
 
-                        Text {
+                        Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             text: slot.modelData.icon
                             color: tab.selected ? Palette.Theme.accent : Palette.Theme.textMuted
-                            font.family: Palette.Theme.fontIcons
-                            font.weight: Palette.Theme.iconWeight
                             font.pixelSize: Palette.Theme.iconSizeSmall
 
                             Behavior on color {
@@ -77,11 +75,10 @@ Item {
                             }
                         }
 
-                        Text {
+                        StyledText {
                             anchors.verticalCenter: parent.verticalCenter
                             text: slot.modelData.label
                             color: tab.selected ? Palette.Theme.accent : Palette.Theme.textMuted
-                            font.family: Palette.Theme.fontSans
                             font.pixelSize: Palette.Theme.fontSizeSmall
                             font.weight: tab.selected ? Font.DemiBold : Font.Medium
 
@@ -115,34 +112,13 @@ Item {
         color: Palette.Theme.outlineSoft
     }
 
-    Rectangle {
-        id: indicator
-
+    SlidingMarker {
         readonly property Item target: repeater.count > root.current ? repeater.itemAt(root.current) : null
-        property real targetL: target ? row.x + target.x + target.tab.x : 0
-        property real targetR: target ? targetL + target.tab.width : 0
-        property real leadL: targetL
-        property real leadR: targetR
 
-        x: leadL
-        width: Math.max(height, leadR - leadL)
+        from: target ? row.x + target.x + target.tab.x : 0
+        to: target ? from + target.tab.width : 0
         height: 3
-        radius: height / 2
         anchors.bottom: parent.bottom
         anchors.bottomMargin: -1
-        color: Palette.Theme.accent
-
-        Behavior on leadL {
-            SpatialMotion {
-                fast: indicator.targetL < indicator.leadL
-            }
-        }
-        Behavior on leadR {
-            SpatialMotion {
-                fast: indicator.targetR > indicator.leadR
-            }
-        }
-        onTargetLChanged: leadL = targetL
-        onTargetRChanged: leadR = targetR
     }
 }

@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import "../../components/material"
 import "../../services"
-import "../../services/weather"
 import "../../theme" as Palette
 
 Item {
@@ -68,11 +67,6 @@ Item {
         onTriggered: root.media.player.positionChanged()
     }
 
-    readonly property string greeting: {
-        var h = clock.date.getHours();
-        return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-    }
-
     ColumnLayout {
         id: grid
         anchors.fill: parent
@@ -96,21 +90,18 @@ Item {
                 Layout.fillWidth: true
                 spacing: 0
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: root.fullName || Quickshell.env("USER")
-                    color: Palette.Theme.textPrimary
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeTitle
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: root.uptime
                     color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeXs
                     elide: Text.ElideRight
                 }
@@ -119,49 +110,50 @@ Item {
             ColumnLayout {
                 spacing: 0
 
-                Text {
+                StyledText {
                     Layout.alignment: Qt.AlignRight
                     text: Qt.formatDateTime(clock.date, "hh:mm")
-                    color: Palette.Theme.textPrimary
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeDisplay
                     font.weight: Font.Bold
                 }
 
-                Text {
+                StyledText {
                     Layout.alignment: Qt.AlignRight
                     text: Qt.formatDateTime(clock.date, "ddd, d MMM") + (weather.available ? "  ·  " + weather.tempC + "°" : "")
                     color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeXs
                 }
             }
         }
 
         RowLayout {
+            visible: Palette.Theme.dashCalendar || Palette.Theme.dashStats
             Layout.fillWidth: true
             spacing: 10
 
-            DashCard {
+            Card {
+                visible: Palette.Theme.dashCalendar
                 Layout.fillWidth: true
                 Layout.preferredWidth: 3
                 Layout.preferredHeight: 196
 
-                MiniCalendar {
+                Calendar {
                     id: calendar
                     anchors.fill: parent
                     anchors.margins: 12
                 }
             }
 
-            DashCard {
+            Card {
+                visible: Palette.Theme.dashStats
                 Layout.fillWidth: true
                 Layout.preferredWidth: 2
-                Layout.preferredHeight: 196
+                // On its own the four rings fit in one row.
+                Layout.preferredHeight: Palette.Theme.dashCalendar ? 196 : 104
 
                 GridLayout {
                     anchors.centerIn: parent
-                    columns: 2
+                    columns: Palette.Theme.dashCalendar ? 2 : 4
                     columnSpacing: 14
                     rowSpacing: 8
 
@@ -198,8 +190,9 @@ Item {
             }
         }
 
-        DashCard {
+        Card {
             id: nowPlaying
+            visible: Palette.Theme.dashMedia
             Layout.fillWidth: true
             Layout.preferredHeight: 68
 
@@ -223,21 +216,17 @@ Item {
                     Layout.fillWidth: true
                     spacing: 0
 
-                    Text {
+                    StyledText {
                         Layout.fillWidth: true
                         text: nowPlaying.player ? (nowPlaying.player.trackTitle || "Unknown track") : ""
-                        color: Palette.Theme.textPrimary
-                        font.family: Palette.Theme.fontSans
-                        font.pixelSize: Palette.Theme.fontSizeBody
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    StyledText {
                         Layout.fillWidth: true
                         text: nowPlaying.player ? (nowPlaying.player.trackArtist || "") : ""
                         color: Palette.Theme.textMuted
-                        font.family: Palette.Theme.fontSans
                         font.pixelSize: Palette.Theme.fontSizeXs
                         elide: Text.ElideRight
                     }
@@ -245,7 +234,6 @@ Item {
 
                 MediaControls {
                     player: nowPlaying.player
-                    compact: true
                 }
             }
 
@@ -254,20 +242,16 @@ Item {
                 visible: !nowPlaying.hasPlayer
                 spacing: 8
 
-                Text {
+                Icon {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "music_off"
                     color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontIcons
-                    font.weight: Palette.Theme.iconWeight
-                    font.pixelSize: Palette.Theme.iconSize
                 }
 
-                Text {
+                StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Nothing playing"
                     color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeSmall
                 }
             }
