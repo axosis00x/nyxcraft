@@ -2,28 +2,21 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
-import "../../theme" as Palette
 import "../../components/material"
+import "../../services"
+import "../../lib/calculator.js" as Calculator
+import "../../lib/highlight.js" as Highlight
+import "../../theme" as Palette
 
-Item {
+PopupPanel {
     id: root
 
-    visible: false
-
-    readonly property bool closing: closeTimer.running
-
-    property real maxWidth: 4000
-    property var controlCenter: null
     property var serviceManager: null
     property var shaderService: null
     property var klickService: null
     property var widgetsService: null
     property var settingsWindow: null
-
-    readonly property int itemH: 56
-    readonly property int maxVisible: 5
 
     readonly property var commands: [
         {
@@ -87,8 +80,6 @@ Item {
 
     property string listMode: "apps"
 
-    readonly property bool listAnimated: false
-
     readonly property var currentList: {
         switch (listMode) {
         case "apps":
@@ -121,7 +112,7 @@ Item {
         case "commands":
             return "Type a command…";
         default:
-            return "Search apps, or / for commands";
+            return "Search apps, calculate, or / for commands";
         }
     }
 
@@ -142,40 +133,49 @@ Item {
         }
     }
 
-    readonly property int visibleRows: Math.max(1, Math.min(maxVisible, currentList.length))
     implicitWidth: Math.min(maxWidth - 32, Palette.Theme.listPanelWidth)
-    implicitHeight: searchRow.height + visibleRows * itemH + listPanel.Layout.topMargin
+    implicitHeight: appList.visibleRows * appList.itemHeight + searchField.implicitHeight + 18
 
-    signal aboutToOpen
-    signal aboutToClose
+    onOpened: {
+        searchField.text = "";
+        filterApps();
+        selected = 0;
+        appList.rebuild();
+        searchField.grab();
+    }
+    onAboutToClose: stopPreview()
+    onVisibleChanged: if (!visible)
+        stopPreview()
 
     IpcHandler {
         target: "launcher"
         function toggle(): void {
-            if (root.visible && !root.closing)
-                root.closeLauncher();
-            else
-                root.openLauncher();
+            root.toggle();
         }
         function open(): void {
-            root.openLauncher();
+            root.open();
         }
         function close(): void {
-            root.closeLauncher();
+            root.close();
         }
         function setQuery(q: string): void {
-            root.openLauncher();
-            searchInput.text = q;
+            root.open();
+            searchField.text = q;
         }
         function next(): void {
-            root.moveSelection(1);
+            appList.step(1);
         }
         function prev(): void {
-            root.moveSelection(-1);
+            appList.step(-1);
         }
         function select(): void {
-            root.activateSelected();
+            root.activateIndex(root.selected);
         }
+    }
+
+    function stopPreview() {
+        if (shaderService && shaderService.isPreviewing)
+            shaderService.cancelPreview();
     }
 
     function isBoundary(t, i) {
@@ -249,26 +249,13 @@ Item {
         return scored.map(r => r.item);
     }
 
-    function escapeHtml(s) {
-        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
-
     function highlight(text) {
-        text = text || "";
-        var m = filterText !== "" ? fuzzy(filterText, text) : null;
-        if (!m || m.indices.length === 0)
-            return escapeHtml(text);
-        var accent = String(Palette.Theme.accent);
-        var out = "";
-        for (var i = 0; i < text.length; i++) {
-            var ch = escapeHtml(text[i]);
-            out += m.indices.indexOf(i) !== -1 ? "<font color=\"" + accent + "\"><b>" + ch + "</b></font>" : ch;
-        }
-        return out;
+        var match = filterText !== "" ? fuzzy(filterText, text) : null;
+        return Highlight.mark(text, match ? match.indices : [], Palette.Theme.accent);
     }
 
-    property string query: ""
-    property int selected: 0
+    readonly property string query: searchField.text
+    property alias selected: appList.selected
     property var allApps: []
     property var displayApps: []
 
@@ -332,7 +319,15 @@ Item {
                     });
             });
             scored.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name));
-            displayApps = scored.map(r => r.entry);
+            var found = scored.map(r => r.entry);
+            var result = Calculator.evaluate(q);
+            if (result !== "")
+                found.unshift({
+                    result: result,
+                    name: "= " + result,
+                    comment: "Enter to copy"
+                });
+            displayApps = found;
         }
         selected = 0;
     }
@@ -345,18 +340,7 @@ Item {
         } else {
             selected = 0;
         }
-        Qt.callLater(root.resetList);
-    }
-
-    function resetList() {
-        appList.model = null;
-        appList.model = appModel;
-
-        appList.currentIndex = Qt.binding(() => root.selected);
-        if (selected <= 0)
-            appList.positionViewAtBeginning();
-        else
-            appList.positionViewAtIndex(selected, ListView.Contain);
+        Qt.callLater(appList.rebuild);
     }
 
     function syncShaderSelection() {
@@ -402,30 +386,18 @@ Item {
                 updateShaderPreview();
             }
         } else {
-            if (shaderService && shaderService.isPreviewing) {
-                shaderService.cancelPreview();
-            }
+            stopPreview();
         }
         if (mode === "apps")
             filterApps();
     }
 
-    onSelectedChanged: {
-        if (mode === "shaders") {
-            updateShaderPreview();
-        }
-    }
+    onSelectedChanged: updateShaderPreview()
 
     onCurrentListChanged: {
         if (mode === "shaders") {
             syncShaderSelection();
             updateShaderPreview();
-        }
-    }
-
-    onVisibleChanged: {
-        if (!visible && shaderService && shaderService.isPreviewing) {
-            shaderService.cancelPreview();
         }
     }
 
@@ -447,16 +419,21 @@ Item {
     }
 
     function launchApp(entry) {
+        if (entry.result !== undefined) {
+            Quickshell.execDetached(["wl-copy", "--", entry.result]);
+            close();
+            return;
+        }
         recordLaunch(entry);
         var commandText = entry.command ? entry.command.join(" ").toLowerCase() : "";
         var entryName = (entry.name || "").toLowerCase();
         if (entryName === "uuctl" || commandText.indexOf("uuctl") !== -1) {
-            closeLauncher();
+            close();
             if (serviceManager)
                 serviceManager.open();
             return;
         }
-        closeLauncher();
+        close();
         if (entry.runInTerminal && entry.command && entry.command.length > 0)
             terminalLaunch.exec(["kitty", "-e"].concat(entry.command));
         else
@@ -464,8 +441,8 @@ Item {
     }
 
     function commitCommand(command) {
-        searchInput.text = "/" + command.cmd + " ";
-        searchInput.cursorPosition = searchInput.text.length;
+        searchField.text = "/" + command.cmd + " ";
+        searchField.cursorPosition = searchField.text.length;
     }
 
     function activateIndex(index) {
@@ -481,89 +458,56 @@ Item {
             return;
         case "shaders":
             shaderService.apply(list[index]);
-            closeLauncher();
+            close();
             return;
         case "sounds":
             klickService.apply(list[index]);
-            closeLauncher();
+            close();
             return;
         case "widgets":
             widgetsService.toggle(list[index].id);
             return;
         case "settings":
-            closeLauncher();
+            close();
             if (settingsWindow)
                 settingsWindow.openPage(list[index].id);
             return;
         }
     }
 
-    function activateSelected() {
-        activateIndex(selected);
-    }
-
-    function moveSelectionTo(index) {
-        var list = currentList;
-        if (list.length === 0)
-            return;
-        selected = Math.max(0, Math.min(list.length - 1, index));
-        appList.positionViewAtIndex(selected, ListView.Contain);
-    }
-
-    function moveSelection(delta) {
-        moveSelectionTo(selected + delta);
-    }
-
-    property point lastPointer: Qt.point(-1, -1)
-
-    function hoverSelect(item, mouse, index) {
-        var p = item.mapToItem(null, mouse.x, mouse.y);
-        if (p.x === lastPointer.x && p.y === lastPointer.y)
-            return;
-        lastPointer = p;
-        if (selected !== index)
-            selected = index;
-    }
-
     function handleKey(event) {
+        event.accepted = true;
         switch (event.key) {
         case Qt.Key_Up:
-            event.accepted = true;
-            moveSelection(1);
-            return true;
+            appList.step(1);
+            break;
         case Qt.Key_Down:
-            event.accepted = true;
-            moveSelection(-1);
-            return true;
+            appList.step(-1);
+            break;
         case Qt.Key_Tab:
-            event.accepted = true;
             if (mode === "commands" && currentList.length > 0)
                 commitCommand(currentList[selected]);
             else
-                moveSelection(1);
-            return true;
+                appList.step(1);
+            break;
         case Qt.Key_Home:
-            event.accepted = true;
-            moveSelectionTo(0);
-            return true;
+            appList.moveTo(0);
+            break;
         case Qt.Key_End:
-            event.accepted = true;
-            moveSelectionTo(currentList.length - 1);
-            return true;
+            appList.moveTo(currentList.length - 1);
+            break;
         case Qt.Key_Return:
         case Qt.Key_Enter:
-            event.accepted = true;
-            activateSelected();
-            return true;
+            activateIndex(selected);
+            break;
         case Qt.Key_Escape:
-            event.accepted = true;
-            if (searchInput.text !== "")
-                searchInput.text = "";
+            if (query !== "")
+                searchField.text = "";
             else
-                closeLauncher();
-            return true;
+                close();
+            break;
         default:
-            return false;
+            event.accepted = false;
         }
     }
 
@@ -593,91 +537,38 @@ Item {
             color: parent.active ? Palette.Theme.accent : Palette.Theme.surfaceContainerHighest
 
             Behavior on radius {
-                SpatialMotion {}
+                SpringMotion {}
             }
             Behavior on color {
                 ColorMotion {}
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 text: parent.parent.glyph !== "" ? parent.parent.glyph : "apps"
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
                 color: parent.parent.active ? Palette.Theme.accentText : Palette.Theme.textSecondary
             }
-        }
-    }
-
-    component RowText: ColumnLayout {
-        property string primary: ""
-        property string secondary: ""
-
-        Layout.fillWidth: true
-        Layout.alignment: Qt.AlignVCenter
-        spacing: 2
-
-        Text {
-            Layout.fillWidth: true
-            text: root.highlight(parent.primary)
-            textFormat: Text.StyledText
-            color: Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontSans
-            font.pixelSize: Palette.Theme.fontSizeBody
-            font.weight: Font.Medium
-            elide: Text.ElideRight
-        }
-
-        Text {
-            Layout.fillWidth: true
-            text: parent.secondary
-            visible: text !== ""
-            color: Palette.Theme.textMuted
-            font.family: Palette.Theme.fontSans
-            font.pixelSize: Palette.Theme.fontSizeXs
-            elide: Text.ElideRight
         }
     }
 
     Component {
         id: appDelegate
 
-        Item {
+        PickerRow {
             id: appRow
 
             required property var modelData
-            required property int index
 
-            width: ListView.view.width
-            height: root.itemH
+            readonly property bool calculation: modelData.result !== undefined
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                spacing: 14
+            title: calculation ? modelData.name : root.highlight(modelData.name)
+            titleFormat: Text.StyledText
+            subtitle: modelData.comment || modelData.genericName || ""
 
-                RowIcon {
-                    iconSource: appRow.modelData && appRow.modelData.icon ? Quickshell.iconPath(appRow.modelData.icon, true) : ""
-                }
-
-                RowText {
-                    primary: appRow.modelData ? appRow.modelData.name : ""
-                    secondary: appRow.modelData ? (appRow.modelData.comment || appRow.modelData.genericName || "") : ""
-                }
-            }
-
-            MouseArea {
-                id: appMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onPositionChanged: mouse => root.hoverSelect(appMouse, mouse, appRow.index)
-                onClicked: {
-                    root.selected = appRow.index;
-                    root.launchApp(appRow.modelData);
-                }
+            RowIcon {
+                iconSource: Icons.path(appRow.modelData.icon)
+                glyph: appRow.calculation ? "calculate" : ""
+                active: appRow.calculation
             }
         }
     }
@@ -685,11 +576,10 @@ Item {
     Component {
         id: commandDelegate
 
-        Item {
+        PickerRow {
             id: commandRow
 
             required property var modelData
-            required property int index
 
             readonly property bool isCommand: root.mode === "commands"
             readonly property bool isShader: root.mode === "shaders"
@@ -698,66 +588,39 @@ Item {
             readonly property bool isSettings: root.mode === "settings"
             readonly property bool widgetEnabled: isWidget && root.widgetsService && modelData && modelData.id ? root.widgetsService.isEnabled(modelData.id) : false
 
-            readonly property string rowIcon: isCommand || isSettings ? (modelData && modelData.icon ? modelData.icon : "") : (isShader ? "blur_on" : (isSound ? "keyboard" : "widgets"))
+            readonly property string rowIcon: isShader ? "blur_on" : (isSound ? "keyboard" : (modelData && modelData.icon ? modelData.icon : ""))
             readonly property string rowPrimary: isCommand ? (modelData && modelData.label ? modelData.label : "") : (isShader ? (root.shaderService && modelData ? root.shaderService.displayName(modelData) : "") : (isSound ? (root.klickService && modelData ? root.klickService.displayName(modelData) : "") : (modelData && modelData.label ? modelData.label : "")))
             readonly property string rowSecondary: isCommand ? "/" + modelData.cmd + "  ·  " + modelData.desc : (isSettings ? (modelData && modelData.desc ? modelData.desc : "") : (isShader ? (rowActive ? "Active" : (index === root.selected ? "Previewing" : "")) : (isSound && rowActive ? "Active" : "")))
             readonly property bool rowActive: isShader ? (root.shaderService && modelData ? modelData === root.shaderService.activeShader : false) : (isSound ? (root.klickService && modelData ? modelData === root.klickService.activePack : false) : widgetEnabled)
 
-            width: ListView.view.width
-            height: root.itemH
+            title: root.highlight(rowPrimary)
+            titleFormat: Text.StyledText
+            subtitle: rowSecondary
+            buttonSpace: isWidget ? 70 : 0
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                spacing: 14
+            RowIcon {
+                glyph: commandRow.rowIcon
+                active: commandRow.rowActive
+            }
 
-                RowIcon {
-                    glyph: commandRow.rowIcon
-                    active: commandRow.rowActive
-                }
-
-                RowText {
-                    primary: commandRow.rowPrimary
-                    secondary: commandRow.rowSecondary
-                }
-
+            trailing: [
                 ToggleSwitch {
                     visible: commandRow.isWidget
-                    Layout.alignment: Qt.AlignVCenter
                     checked: commandRow.widgetEnabled
                     onToggled: root.widgetsService.toggle(commandRow.modelData.id)
-                }
-
-                Text {
+                },
+                Icon {
                     visible: commandRow.isCommand
                     text: "keyboard_tab"
-                    font.family: Palette.Theme.fontIcons
-                    font.weight: Palette.Theme.iconWeight
                     font.pixelSize: Palette.Theme.iconSizeSmall
                     color: Palette.Theme.textMuted
-                    opacity: commandRow.index === root.selected ? 1 : 0
-                    Layout.alignment: Qt.AlignVCenter
+                    opacity: commandRow.selected ? 1 : 0
 
                     Behavior on opacity {
-                        EffectMotion {}
+                        FadeMotion {}
                     }
                 }
-            }
-
-            MouseArea {
-                id: commandMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-
-                anchors.rightMargin: commandRow.isWidget ? 70 : 0
-                onPositionChanged: mouse => root.hoverSelect(commandMouse, mouse, commandRow.index)
-                onClicked: {
-                    root.selected = commandRow.index;
-                    root.activateIndex(commandRow.index);
-                }
-            }
+            ]
         }
     }
 
@@ -767,260 +630,63 @@ Item {
 
     Component.onCompleted: rebuildApps()
 
-    function openLauncher() {
-        if (root.controlCenter && root.controlCenter.visible && typeof root.controlCenter.closeControlCenter === "function")
-            root.controlCenter.closeControlCenter();
-        if (root.visible && !closing)
-            return;
-        closeTimer.stop();
-        aboutToOpen();
-
-        visible = true;
-        searchInput.text = "";
-        query = "";
-        filterApps();
-        selected = 0;
-
-        resetList();
-        searchInput.forceActiveFocus();
-    }
-
-    function closeLauncher(immediate) {
-        if (!root.visible)
-            return;
-        if (shaderService && shaderService.isPreviewing) {
-            shaderService.cancelPreview();
-        }
-        if (!closing)
-            aboutToClose();
-        if (immediate) {
-            closeTimer.stop();
-            root.visible = false;
-            return;
-        }
-        if (!closing)
-            closeTimer.start();
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 180
-        onTriggered: {
-            root.visible = false;
-        }
-    }
-
     ColumnLayout {
         anchors.fill: parent
-        spacing: 0
+        anchors.topMargin: 6
+        anchors.bottomMargin: 6
+        spacing: 6
 
         Item {
-            id: listPanel
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: 6
             clip: true
 
-            ColumnLayout {
+            EmptyState {
                 anchors.centerIn: parent
-                spacing: 6
                 visible: root.currentList.length === 0
-                opacity: visible ? 1 : 0
-
-                Behavior on opacity {
-                    EffectMotion {}
-                }
-
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "search_off"
-                    color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontIcons
-                    font.weight: Palette.Theme.iconWeight
-                    font.pixelSize: Palette.Theme.iconSizeLarge
-                }
-
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: root.emptyStateText
-                    color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontSans
-                    font.pixelSize: Palette.Theme.fontSizeSmall
-                }
+                icon: "search_off"
+                text: root.emptyStateText
             }
 
-            ListView {
+            PickerList {
                 id: appList
                 anchors.fill: parent
-
-                verticalLayoutDirection: ListView.BottomToTop
-
-                model: ScriptModel {
-                    id: appModel
-                    values: root.currentList
-                }
-                currentIndex: root.selected
-                Keys.priority: Keys.BeforeItem
-
-                highlightFollowsCurrentItem: false
-                highlight: MovingHighlight {
-                    target: appList.currentItem
-                    insetX: 6
-                    insetY: 2
-                    radius: Palette.Theme.radiusMedium
-                    color: Palette.Theme.accentTonal
-                }
-                onCurrentIndexChanged: if (currentIndex >= 0)
-                    positionViewAtIndex(currentIndex, ListView.Contain)
-
-                onHeightChanged: keepInView()
-                onCountChanged: keepInView()
-                function keepInView() {
-                    if (count === 0)
-                        return;
-                    if (currentIndex <= 0)
-                        positionViewAtBeginning();
-                    else
-                        positionViewAtIndex(currentIndex, ListView.Contain);
-                }
-                interactive: root.currentList.length > root.maxVisible
-                boundsBehavior: Flickable.StopAtBounds
-                spacing: 0
-                focus: true
-                keyNavigationEnabled: false
-                cacheBuffer: 240
-
-                add: root.listAnimated ? addTransition : null
-                property Transition addTransition: Transition {
-                    EffectMotion {
-                        property: "opacity"
-                        alwaysRunToEnd: true
-                        from: 0
-                        to: 1
-                        fast: false
-                    }
-                }
-
-                remove: root.listAnimated ? removeTransition : null
-                property Transition removeTransition: Transition {
-                    EffectMotion {
-                        property: "opacity"
-                        alwaysRunToEnd: true
-                        to: 0
-                    }
-                }
-
-                ScrollBar.vertical: ScrollBar {
-                    policy: ScrollBar.AsNeeded
-                    width: 4
-                    interactive: false
-
-                    contentItem: Rectangle {
-                        implicitWidth: 4
-                        radius: 2
-                        color: Palette.Theme.accent
-                        opacity: parent.active ? 0.6 : 0.25
-                        Behavior on opacity {
-                            EffectMotion {}
-                        }
-                    }
-                    background: Item {}
-                }
-
-                Keys.onPressed: event => root.handleKey(event)
-
+                animated: false
+                items: root.currentList
                 delegate: appDelegate
+                onActivated: index => root.activateIndex(index)
             }
         }
 
-        Item {
-            id: searchRow
+        SearchField {
+            id: searchField
             Layout.fillWidth: true
-            Layout.preferredHeight: 58
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
+            icon: root.mode === "apps" ? "search" : (root.matchedCommand ? root.matchedCommand.icon : "keyboard_command_key")
+            iconColor: root.mode === "apps" ? Palette.Theme.textMuted : Palette.Theme.accent
+            placeholder: root.placeholderText
+            onKeyPressed: event => root.handleKey(event)
 
-            Rectangle {
-                id: searchField
-                anchors.fill: parent
-
-                anchors.leftMargin: 6
-                anchors.rightMargin: 6
-                anchors.topMargin: 6
-                anchors.bottomMargin: 6
-                radius: Palette.Theme.radiusMedium
-                color: Palette.Theme.surfaceContainerHigh
+            StyledText {
+                visible: root.filterText !== "" && root.currentList.length > 0
+                text: root.currentList.length
+                font.family: Palette.Theme.fontMono
+                font.pixelSize: Palette.Theme.fontSizeXs
+                color: Palette.Theme.textMuted
             }
 
-            RowLayout {
-                anchors.fill: searchField
-                anchors.leftMargin: 10
-                anchors.rightMargin: 8
-                spacing: 12
-
-                Text {
-                    text: root.mode === "apps" ? "search" : (root.matchedCommand ? root.matchedCommand.icon : "keyboard_command_key")
-                    font.family: Palette.Theme.fontIcons
-                    font.weight: Palette.Theme.iconWeight
-                    font.pixelSize: Palette.Theme.iconSize
-                    color: root.mode === "apps" ? Palette.Theme.textMuted : Palette.Theme.accent
-                    Layout.alignment: Qt.AlignVCenter
-
-                    Behavior on color {
-                        ColorMotion {}
-                    }
+            IconButton {
+                icon: "close"
+                opacity: root.query !== "" ? 1 : 0
+                visible: opacity > 0
+                onClicked: {
+                    searchField.text = "";
+                    searchField.grab();
                 }
 
-                TextInput {
-                    id: searchInput
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    Keys.priority: Keys.BeforeItem
-                    font.family: Palette.Theme.fontSans
-                    font.pixelSize: Palette.Theme.fontSizeBody
-                    color: Palette.Theme.textPrimary
-                    selectionColor: Palette.Theme.accent
-                    selectedTextColor: Palette.Theme.accentText
-                    clip: true
-                    verticalAlignment: TextInput.AlignVCenter
-
-                    cursorVisible: text !== ""
-
-                    Text {
-                        anchors.fill: parent
-                        verticalAlignment: Text.AlignVCenter
-                        text: root.placeholderText
-                        font: parent.font
-                        color: Palette.Theme.textMuted
-                        visible: parent.text === ""
-                        elide: Text.ElideRight
-                    }
-
-                    onTextChanged: root.query = text
-
-                    Keys.onPressed: event => root.handleKey(event)
-                }
-
-                Text {
-                    visible: root.filterText !== "" && root.currentList.length > 0
-                    text: root.currentList.length
-                    font.family: Palette.Theme.fontMono
-                    font.pixelSize: Palette.Theme.fontSizeXs
-                    color: Palette.Theme.textMuted
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                IconButton {
-                    icon: "close"
-                    opacity: searchInput.text !== "" ? 1 : 0
-                    visible: opacity > 0
-                    Layout.alignment: Qt.AlignVCenter
-                    onClicked: {
-                        searchInput.text = "";
-                        searchInput.forceActiveFocus();
-                    }
-
-                    Behavior on opacity {
-                        EffectMotion {}
-                    }
+                Behavior on opacity {
+                    FadeMotion {}
                 }
             }
         }
