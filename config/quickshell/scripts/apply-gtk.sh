@@ -6,6 +6,7 @@ theme_dir=${1:?usage: apply-gtk.sh THEME_DIR}
 
 base=""
 for candidate in \
+	"$HOME/.local/share/nyxcraft/gtk-base" \
 	"/etc/profiles/per-user/$USER/share/themes/adw-gtk3-dark" \
 	"$HOME/.nix-profile/share/themes/adw-gtk3-dark" \
 	"/run/current-system/sw/share/themes/adw-gtk3-dark"; do
@@ -18,11 +19,13 @@ done
 
 themes_root="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
 
-if [ "$(dconf read /org/gnome/desktop/interface/gtk-theme 2>/dev/null)" = "'nyxcraft-a'" ]; then
-	slot=nyxcraft-b
-else
-	slot=nyxcraft-a
-fi
+theme=nyxcraft
+# Open apps only reload a theme when its name changes, so they are moved to a
+# copy for a moment. It is gone again before a theme switcher could list it.
+copy=nyxcraft-reload
+
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/nyxcraft-gtk.lock"
+flock 9
 
 derived='@define-color dialog_bg_color @popover_bg_color;
 @define-color dialog_fg_color @popover_fg_color;
@@ -40,15 +43,21 @@ write_atomic() {
 	cat >"$dest.tmp" && mv "$dest.tmp" "$dest"
 }
 
+# The theme brings its own copy of adw-gtk3, so nothing else has to be installed.
+rm -rf "${themes_root:?}/$copy"
 for ver in 3 4; do
 	colors="$theme_dir/gtk-$ver.css"
 	[ -f "$colors" ] || continue
+	dir="$themes_root/$copy/gtk-$ver.0"
+	mkdir -p "$dir"
+	cp -rL --no-preserve=mode "$base/gtk-$ver.0" "$dir/base"
 	{
-		printf '@import url("file://%s/gtk-%s.0/gtk.css");\n' "$base" "$ver"
-		printf '%s\n' "$derived"
+		printf '@import url("base/gtk.css");\n%s\n' "$derived"
 		cat "$colors"
-	} | write_atomic "$themes_root/$slot/gtk-$ver.0/gtk.css"
+	} >"$dir/gtk.css"
 done
+
+[ -f "$themes_root/$copy/gtk-3.0/gtk.css" ] || exit 1
 
 if [ -f "$theme_dir/gtk-4.css" ]; then
 	{
@@ -60,4 +69,12 @@ fi
 rm -f "$HOME/.config/gtk-3.0/gtk.css"
 
 dconf write /org/gnome/desktop/interface/color-scheme "'prefer-dark'"
-dconf write /org/gnome/desktop/interface/gtk-theme "'$slot'"
+use() { dconf write /org/gnome/desktop/interface/gtk-theme "'$1'"; }
+
+use "$copy"
+sleep 0.4
+rm -rf "${themes_root:?}/$theme"
+cp -r "$themes_root/$copy" "$themes_root/$theme"
+use "$theme"
+sleep 0.4
+rm -rf "${themes_root:?}/$copy"

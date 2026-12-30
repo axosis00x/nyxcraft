@@ -15,7 +15,6 @@ in
   };
   config = lib.mkIf cfg.enable {
     home.packages = with pkgs; [
-      adw-gtk3
       papirus-icon-theme
       mocu-xcursor
       nerd-fonts.jetbrains-mono
@@ -34,6 +33,10 @@ in
       inputs.apple-fonts.packages.${pkgs.stdenv.hostPlatform.system}.sf-mono
       inputs.apple-fonts.packages.${pkgs.stdenv.hostPlatform.system}.ny
     ];
+
+    # What scripts/apply-gtk.sh builds the "nyxcraft" theme from. Linked here
+    # instead of installed, so theme switchers only list nyxcraft.
+    xdg.dataFile."nyxcraft/gtk-base".source = "${pkgs.adw-gtk3}/share/themes/adw-gtk3-dark";
 
     fonts.fontconfig.enable = true;
 

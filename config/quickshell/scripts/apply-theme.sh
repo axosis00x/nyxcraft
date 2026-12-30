@@ -91,7 +91,7 @@ if [ -f "$theme_dir/luciole.toml" ]; then
 fi
 
 if ! $init; then
-	"$HOME/.config/quickshell/scripts/apply-gtk.sh" "$theme_dir" || true
+	"$HOME/.config/quickshell/scripts/apply-gtk.sh" "$theme_dir" &
 	"$HOME/.config/quickshell/scripts/apply-qt.sh" "$theme_dir" || true
 fi
 
