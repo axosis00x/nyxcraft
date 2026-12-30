@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../components/material"
 import "../../theme" as Palette
 
 Item {
@@ -44,19 +45,17 @@ Item {
                 opacity: root.enabled ? 1 : 0.35
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 visible: root.iconSource === "" && root.iconGlyph !== ""
                 text: root.iconGlyph
                 color: Palette.Theme.osdText
                 opacity: root.enabled ? 1 : 0.65
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
                 font.pixelSize: Palette.Theme.iconSizeSmall
             }
         }
 
-        Text {
+        StyledText {
             text: root.title
             color: Palette.Theme.osdText
             font.family: Palette.Theme.fontMono
@@ -66,7 +65,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
         }
 
-        Text {
+        StyledText {
             text: root.enabled ? "ON" : "OFF"
             color: root.enabled ? Palette.Theme.accent : Palette.Theme.osdMuted
             font.family: Palette.Theme.fontMono

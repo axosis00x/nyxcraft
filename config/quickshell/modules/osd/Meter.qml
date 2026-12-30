@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
-import "../../theme" as Palette
 import "../../components/material"
+import "../../theme" as Palette
 
 Item {
     id: root
@@ -35,14 +35,11 @@ Item {
                 sourceSize.height: 20
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 visible: root.iconSource === "" && root.iconGlyph !== ""
                 text: root.iconGlyph
                 color: Palette.Theme.osdText
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
             }
         }
 
@@ -56,7 +53,7 @@ Item {
             value: root.value
         }
 
-        Text {
+        StyledText {
             text: root.label
             color: Palette.Theme.osdText
             font.family: Palette.Theme.fontMono

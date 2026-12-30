@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import "../../components/material"
@@ -45,9 +46,36 @@ PanelWindow {
         dismissTimer.restart();
     }
 
+    // kind: "capsLock" or "numLock", the names Hyprland uses. The state is asked
+    // for a moment after the key, once Hyprland has updated it.
+    function readLock(nextKind) {
+        lockRead.kind = nextKind;
+        lockDelay.restart();
+    }
+
+    Timer {
+        id: lockDelay
+        interval: 30
+        onTriggered: lockRead.running = true
+    }
+
+    Process {
+        id: lockRead
+        property string kind: ""
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var keyboards = JSON.parse(text).keyboards;
+                var keyboard = keyboards.find(k => k.main) || keyboards[0];
+                if (keyboard)
+                    root.showLock(lockRead.kind, keyboard[lockRead.kind]);
+            }
+        }
+    }
+
     Timer {
         id: dismissTimer
-        interval: 1100
+        interval: Palette.Theme.osdSeconds * 1000
         onTriggered: root.presented = false
     }
 
@@ -67,10 +95,10 @@ PanelWindow {
         visible: opacity > 0
 
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
         Behavior on scale {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
             }
         }
