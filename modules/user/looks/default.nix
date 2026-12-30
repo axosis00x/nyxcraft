@@ -26,6 +26,7 @@ in
       roboto-mono
       inter
       mononoki
+      openmono-kinky
       # iosevka
       monaspace
       corefonts
