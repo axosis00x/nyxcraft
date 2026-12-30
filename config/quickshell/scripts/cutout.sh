@@ -35,18 +35,18 @@ make_cutout() {
 
 case "${1:-}" in
 --cached)
-	out=$(cutout_path "${2:?usage: depth-cutout.sh --cached WALLPAPER}")
+	out=$(cutout_path "${2:?usage: cutout.sh --cached WALLPAPER}")
 	[ -s "$out" ] && [ ! "$2" -nt "$out" ] && printf '%s' "$out"
 	;;
 --all)
-	dir=${2:?usage: depth-cutout.sh --all DIR}
+	dir=${2:?usage: cutout.sh --all DIR}
 	find "$dir" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) |
 		while IFS= read -r f; do
 			make_cutout "$f" >/dev/null
 		done
 	;;
 "")
-	echo "usage: depth-cutout.sh [--cached|--all] WALLPAPER|DIR" >&2
+	echo "usage: cutout.sh [--cached|--all] WALLPAPER|DIR" >&2
 	exit 2
 	;;
 *)

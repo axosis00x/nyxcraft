@@ -27,7 +27,7 @@ pick)
 	set_image "$file"
 	;;
 set)
-	set_image "${2:?usage: pfp.sh set IMAGE}"
+	set_image "${2:?usage: avatar.sh set IMAGE}"
 	;;
 reset)
 	rm -f "$face"

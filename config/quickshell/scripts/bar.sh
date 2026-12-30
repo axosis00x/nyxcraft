@@ -2,7 +2,7 @@
 
 set -uo pipefail
 
-orientation=${1:?usage: bar-style.sh vertical|horizontal}
+orientation=${1:?usage: bar.sh vertical|horizontal}
 
 case "$orientation" in
 vertical | horizontal) ;;
