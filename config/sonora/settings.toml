@@ -4,10 +4,12 @@
 [general]
 language = "en-US"
 provider = "youtube"
+font = "OpenMono Kinky"
 [appearance]
 ambient_motion = false
 rounding = "subtle"
 theme = "nyxcraft"
+account_icon = "profile"
 
 [player_bar]
 island = "wide"

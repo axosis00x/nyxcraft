@@ -24,8 +24,9 @@
   "cursor_blink": true,
   "cursor_shape": "block",
   "buffer_font_weight": 500.0,
-  "buffer_font_family": "JetBrainsMono Nerd Font",
+  "buffer_font_family": "OpenMono Kinky",
   "terminal": {
+    "font_family": "OpenMono Kinky",
     "font_weight": 500.0,
     "font_size": 14.0,
   },
