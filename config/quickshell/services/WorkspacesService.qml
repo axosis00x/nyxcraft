@@ -60,9 +60,18 @@ Item {
         dispatchWithoutWarp("hl.dsp.focus({workspace = " + id + "})");
     }
 
-    function moveWindowToWorkspace(address, id) {
-        var addr = address.indexOf("0x") === 0 ? address : "0x" + address;
-        dispatchWithoutWarp("hl.dsp.window.move({workspace = " + id + ", window = \"address:" + addr + "\"})");
+    // Quickshell gives addresses without the 0x that Hyprland's selectors want.
+    function windowSelector(address) {
+        return "\"address:" + (address.startsWith("0x") ? "" : "0x") + address + "\"";
+    }
+
+    // workspace: a number, or "special:name".
+    function moveWindow(address, workspace) {
+        dispatchWithoutWarp("hl.dsp.window.move({workspace = " + JSON.stringify(workspace) + ", window = " + windowSelector(address) + ", follow = false})");
+    }
+
+    function toggleSpecial(name) {
+        dispatchWithoutWarp("hl.dsp.workspace.toggle_special(" + JSON.stringify(name) + ")");
     }
 
     Process {
