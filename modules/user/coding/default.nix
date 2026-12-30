@@ -22,6 +22,7 @@ in
       vim
       neovim
       zed-editor
+      claude-code
 
       jdk21
       nodejs_26
