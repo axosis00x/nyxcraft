@@ -36,10 +36,10 @@ Item {
         color: root.checked ? Palette.Theme.accentText : (switchMouse.containsMouse ? Palette.Theme.textSecondary : Palette.Theme.textMuted)
 
         Behavior on centerX {
-            SpatialMotion {}
+            SpringMotion {}
         }
         Behavior on width {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
             }
         }
@@ -47,17 +47,15 @@ Item {
             ColorMotion {}
         }
 
-        Text {
+        Icon {
             anchors.centerIn: parent
             text: "check"
             color: root.accentColor
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
             font.pixelSize: parent.width * 0.75
             opacity: root.checked ? 1 : 0
 
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
         }
     }

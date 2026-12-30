@@ -18,7 +18,7 @@ Item {
     property real islandRadius: slabRadius
     property real islandness: island ? 1 : 0
     Behavior on islandness {
-        SpatialMotion {}
+        SpringMotion {}
     }
     readonly property real islandOffset: islandGap * islandness
 
@@ -29,6 +29,7 @@ Item {
     property real outlineWidth: 1
 
     default property alias content: contentHolder.data
+    readonly property alias slab: contentHolder
 
     implicitWidth: slabWidth + wingSize * 2
 

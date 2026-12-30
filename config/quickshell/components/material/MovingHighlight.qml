@@ -26,14 +26,14 @@ Rectangle {
 
     Behavior on targetX {
         enabled: !root.instant
-        SpatialMotion {}
+        SpringMotion {}
     }
     Behavior on targetY {
         enabled: !root.instant
-        SpatialMotion {}
+        SpringMotion {}
     }
     Behavior on opacity {
-        EffectMotion {}
+        FadeMotion {}
     }
 
     function snap() {

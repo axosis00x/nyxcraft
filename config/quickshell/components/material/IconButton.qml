@@ -18,7 +18,7 @@ Item {
 
     scale: enabled && hover.pressed ? 0.88 : 1
     Behavior on scale {
-        SpatialMotion {
+        SpringMotion {
             fast: true
             bouncy: true
         }
@@ -31,13 +31,11 @@ Item {
         pressed: root.enabled && hover.pressed
     }
 
-    Text {
+    Icon {
         anchors.fill: parent
         visible: root.iconSource === ""
         text: root.icon
         color: hover.containsMouse ? Palette.Theme.textPrimary : root.iconColor
-        font.family: Palette.Theme.fontIcons
-        font.weight: Palette.Theme.iconWeight
         font.pixelSize: root.iconSize
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

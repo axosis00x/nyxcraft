@@ -48,7 +48,7 @@ Item {
     scale: tileMouse.pressed ? 0.95 : 1
     Behavior on scale {
         enabled: !pulse.running
-        SpatialMotion {
+        SpringMotion {
             fast: true
             bouncy: true
         }
@@ -63,7 +63,7 @@ Item {
         border.color: root.active ? Qt.alpha(root.tint, 0.1) : Palette.Theme.outlineSoft
 
         Behavior on radius {
-            SpatialMotion {}
+            SpringMotion {}
         }
         Behavior on color {
             ColorMotion {}
@@ -80,13 +80,11 @@ Item {
         pressed: tileMouse.pressed
     }
 
-    Text {
+    Icon {
         visible: root.iconOnly
         anchors.centerIn: parent
         text: root.icon
         color: root.active ? root.onTint : Palette.Theme.textSecondary
-        font.family: Palette.Theme.fontIcons
-        font.weight: Palette.Theme.iconWeight
         font.pixelSize: Palette.Theme.iconSizeLarge
 
         Behavior on color {
@@ -108,7 +106,7 @@ Item {
             color: root.active ? root.tint : Palette.Theme.surfaceContainerHighest
 
             Behavior on radius {
-                SpatialMotion {}
+                SpringMotion {}
             }
             Behavior on color {
                 ColorMotion {}
@@ -125,14 +123,11 @@ Item {
                 mipmap: true
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 visible: root.iconSource === ""
                 text: root.icon
                 color: root.active ? root.onTint : Palette.Theme.textSecondary
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
 
                 Behavior on color {
                     ColorMotion {}
@@ -145,22 +140,18 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             spacing: 0
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.title
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
-                font.pixelSize: Palette.Theme.fontSizeBody
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 visible: text !== ""
                 text: root.subtitle
                 color: root.active ? root.tint : Palette.Theme.textMuted
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeXs
                 elide: Text.ElideRight
 

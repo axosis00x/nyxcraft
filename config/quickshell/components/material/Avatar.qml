@@ -30,12 +30,10 @@ ClippingRectangle {
         onLoadFailed: root.hasUserFile = false
     }
 
-    Text {
+    StyledText {
         anchors.centerIn: parent
         visible: image.status !== Image.Ready
         text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase()
-        color: Palette.Theme.textPrimary
-        font.family: Palette.Theme.fontSans
         font.pixelSize: root.initialSize
         font.weight: Font.DemiBold
     }

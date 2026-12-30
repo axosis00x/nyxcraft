@@ -11,6 +11,6 @@ Rectangle {
     opacity: pressed ? Palette.Theme.statePressed : (hovered ? Palette.Theme.stateHover : 0)
 
     Behavior on opacity {
-        EffectMotion {}
+        FadeMotion {}
     }
 }
