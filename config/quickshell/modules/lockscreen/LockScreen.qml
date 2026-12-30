@@ -18,7 +18,7 @@ Item {
     property string depthPath: ""
 
     readonly property string lockscreenDir: Quickshell.env("HOME") + "/Pictures/wallpapers/lockscreen"
-    readonly property string depthScript: Quickshell.env("HOME") + "/.config/quickshell/scripts/depth-cutout.sh"
+    readonly property string depthScript: Quickshell.env("HOME") + "/.config/quickshell/scripts/cutout.sh"
 
     onWallpaperPathChanged: {
         depthPath = "";
@@ -133,7 +133,7 @@ Item {
     Process {
         id: wallpaperRead
 
-        command: [Quickshell.env("HOME") + "/.config/quickshell/scripts/lockscreen-wallpaper.sh"]
+        command: [Quickshell.env("HOME") + "/.config/quickshell/scripts/wallpaper.sh"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.wallpaperPath = text.trim();

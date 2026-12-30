@@ -2,8 +2,8 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import "../../theme" as Palette
 import "../../components/material"
+import "../../theme" as Palette
 
 Item {
     id: root
@@ -141,10 +141,10 @@ Item {
         }
 
         Behavior on anchors.verticalCenterOffset {
-            SpatialMotion {}
+            SpringMotion {}
         }
         Behavior on opacity {
-            EffectMotion {
+            FadeMotion {
                 fast: false
             }
         }
@@ -172,13 +172,11 @@ Item {
             }
         }
 
-        Text {
+        StyledText {
             Layout.alignment: Qt.AlignHCenter
             visible: !root.depth
             text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
-            color: Palette.Theme.textPrimary
             opacity: 0.85
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeHeadline
             font.weight: Font.DemiBold
         }
@@ -210,15 +208,13 @@ Item {
         }
     }
 
-    Text {
+    StyledText {
         anchors.horizontalCenter: clockCol.horizontalCenter
         anchors.bottom: clockCol.top
         anchors.bottomMargin: -6
         visible: root.depth
         opacity: clockCol.opacity
         text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
-        color: Palette.Theme.textPrimary
-        font.family: Palette.Theme.fontSans
         font.pixelSize: Palette.Theme.fontSizeTitle + 2
         font.weight: Font.DemiBold
 
@@ -271,11 +267,9 @@ Item {
             initialSize: 28
         }
 
-        Text {
+        StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Quickshell.env("USER")
-            color: Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeTitle
             font.weight: Font.DemiBold
         }
@@ -291,10 +285,10 @@ Item {
         opacity: root.shown ? 1 : 0
 
         Behavior on anchors.bottomMargin {
-            SpatialMotion {}
+            SpringMotion {}
         }
         Behavior on opacity {
-            EffectMotion {
+            FadeMotion {
                 fast: false
             }
         }
@@ -318,31 +312,25 @@ Item {
             }
         }
 
-        Text {
+        Icon {
             anchors.left: parent.left
             anchors.leftMargin: 16
             anchors.verticalCenter: parent.verticalCenter
             text: root.lockScreen.authFailed ? "lock_reset" : "lock"
             color: root.lockScreen.authFailed ? Palette.Theme.errorColor : (root.hasText ? Palette.Theme.accent : Qt.rgba(1, 1, 1, 0.45))
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
-            font.pixelSize: Palette.Theme.iconSize
 
             Behavior on color {
                 ColorMotion {}
             }
         }
 
-        Text {
+        Icon {
             anchors.right: parent.right
             anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter
             visible: root.lockScreen.authBusy
             text: "progress_activity"
             color: Qt.rgba(1, 1, 1, 0.45)
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
-            font.pixelSize: Palette.Theme.iconSize
 
             RotationAnimation on rotation {
                 running: root.lockScreen.authBusy
@@ -365,7 +353,7 @@ Item {
             enabled: root.hasText
 
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
 
             StateLayer {
@@ -375,13 +363,10 @@ Item {
                 pressed: eyeMouse.pressed
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 text: root.reveal ? "visibility_off" : "visibility"
                 color: root.reveal ? Palette.Theme.accent : Qt.rgba(1, 1, 1, 0.55)
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
 
                 Behavior on color {
                     ColorMotion {}
@@ -401,35 +386,31 @@ Item {
             }
         }
 
-        Text {
+        StyledText {
             anchors.verticalCenter: parent.verticalCenter
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - 96
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideLeft
             text: root.lockScreen.typed
-            color: Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeBody + 1
             font.weight: Font.Medium
             opacity: root.reveal && root.hasText ? 1 : 0
 
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
         }
 
-        Text {
+        StyledText {
             anchors.centerIn: parent
             text: root.lockScreen.authBusy ? "Verifying…" : (root.lockScreen.authFailed ? "Wrong password" : "Password")
             color: root.lockScreen.authFailed ? Palette.Theme.errorColor : Qt.rgba(1, 1, 1, 0.5)
-            font.family: Palette.Theme.fontSans
-            font.pixelSize: Palette.Theme.fontSizeBody
             font.weight: Font.Medium
             opacity: root.hasText ? 0 : 1
 
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
         }
 
@@ -447,7 +428,7 @@ Item {
                 }
             }
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
 
             Repeater {
