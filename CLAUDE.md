@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A NixOS flake for any number of desktop hosts (the author's is `oneiros`, user `axosis00x`) running Hyprland, with a Quickshell (QML) desktop shell. There is no test suite or linter configured; "testing" means building the system and reloading the affected app.
+A NixOS flake for any number of desktop hosts (the author's is `oneiros`, user `axosis00x`) running Hyprland, with a Quickshell (QML) desktop shell. There is no test suite; "testing" means running the static checks below, building the system and reloading the affected app.
 
 ## Commands
 
@@ -20,6 +20,8 @@ nix flake update
 
 # Same checks as CI: every host evaluates, nixfmt, shellcheck, luac
 nix flake check
+# A single check: format | shellcheck | lua
+nix build .#checks.x86_64-linux.lua
 # Format all Nix files (skips hardware-configuration.nix)
 nix fmt
 
@@ -29,7 +31,7 @@ nix fmt
 scripts/release.sh [major|minor|patch|X.Y.Z] [--phase PHASE] [--dry-run] [--push]
 ```
 
-CI (`.github/workflows/check.yml`) runs `nix flake check` (the checks live in `flake.nix`) and rejects non-Conventional commit subjects. Pushing a version tag runs `release.yml`, which publishes that version's changelog entry as a GitHub release (marked pre-release for phase versions).
+CI (`.github/workflows/check.yml`) runs `nix flake check` (the checks live in `modules/nix/checks.nix`), requires `version` to have a `CHANGELOG.md` entry, and rejects non-Conventional commit subjects. Pushing a version tag runs `release.yml`, which publishes that version's changelog entry as a GitHub release (marked pre-release for phase versions).
 
 New files must be `git add`ed before a flake build, or Nix won't see them.
 
@@ -42,7 +44,7 @@ Reloading after editing files under `config/` (no rebuild needed, see below):
 ## Architecture
 
 ### Nix layout
-- Every folder in `hosts/` is one machine, named after its hostname, holding `settings.nix` (username, full name, `git` name/email, timezone, `stateVersion`, `boot` loader, `nvidiaOptimus`, `dataDrive`, `vm`, `features`), `hardware-configuration.nix`, and optionally `home.nix` (a Home Manager module only that machine imports, for personal SSH hosts, git aliases and the like). `flake.nix` builds `nixosConfigurations.<folder>` for each automatically, first checking the file against `lib/settings.nix` (typed options with defaults; unknown names and wrong types fail with a clear error), and passes the checked result to every module as `settings` (with `settings.hostname` = the folder name). Add new settings there. Don't hard-code the user or host anywhere else. `install.sh` (repo root) creates a host folder; `scripts/bootstrap.sh` is the `curl | bash` entry point (the public install URL redirects to its raw GitHub path).
+- Every folder in `hosts/` is one machine, named after its hostname, holding `settings.nix` (username, full name, `git` name/email, timezone, `stateVersion`, `boot` loader, `nvidiaOptimus`, `dataDrive`, `vm`, `features`) and `hardware-configuration.nix`. An optional `home.nix` there is a Home Manager module for that machine only. `flake.nix` holds only the inputs and uses flake-parts to import `modules/nix/`: `hosts.nix` builds `nixosConfigurations.<folder>` for each host automatically, first checking the file against `modules/settings.nix` (typed options with defaults; unknown names and wrong types fail with a clear error), and passes the checked result to every module as `settings` (with `settings.hostname` = the folder name). Add new settings to `modules/settings.nix`. Don't hard-code the user or host anywhere else. `install.sh` (repo root) creates a host folder; `scripts/bootstrap.sh` is the `curl | bash` entry point (the public install URL redirects to its raw GitHub path).
 - `modules/host/` is the configuration shared by every machine: `configuration.nix` (system), `home.nix` (Home Manager), and `default.nix`, which creates a Home Manager user for each entry in `systemSettings.users` (`home.username`/`home.homeDirectory` set from the list).
 - `modules/system/*` and `modules/user/*` are toggleable modules. Each one declares `options.systemSettings.<name>.enable` or `options.userSettings.<name>.enable` and wraps its config in `lib.mkIf cfg.enable`. They are turned on in `modules/host/configuration.nix` and `modules/host/home.nix` (optional ones from `settings.features`). Follow this pattern when adding a module.
 - Flake `inputs` are passed to every module via `specialArgs` / `extraSpecialArgs`.
@@ -51,22 +53,35 @@ Reloading after editing files under `config/` (no rebuild needed, see below):
 `modules/user/default.nix` uses `mkOutOfStoreSymlink` to link each `config/<app>` directory to `~/.config/<app>`, from `settings.repoPath` (default `/home/<user>/nyxcraft`; the installer writes the real location). Scripts under `config/` find the repo through their own link (`readlink -f`), never a hardcoded path. Edits under `config/` take effect right away and need no rebuild. Adding a new app directory there requires a new `xdg.configFile` entry and a rebuild.
 
 ### Theme system (spans many files)
-- `config/themes/<name>/` holds one file per app: `hyprland.lua`, `kitty.conf`, `quickshell.js`, `gtk-3.css`, `gtk-4.css`, `qt.conf`, `tmux.conf`, `neovim.lua`, `cava.ini`, `yazi-flavor.toml`. A new theme must at least include `hyprland.lua` and `kitty.conf`.
-- `apply-theme.sh` points each app at the active theme. It writes `config/hypr/theme.lua` (`dofile` of the theme's `hyprland.lua`, via `os.getenv("HOME")` so no user path is baked in), `config/kitty/theme.conf`, `config/tmux/theme.conf`, and `config/nvim/theme_name.txt` (nvim watches this file and live-reloads). It also maps theme names to Zed themes.
-- Quickshell's palette lives in `theme/Theme.qml` (singleton `QuickshellTheme`). `ThemeService` reads a theme's `quickshell.js` through `build-theme.sh rows THEME` and assigns the colors live, so there is no generated file and no shell reload.
+- `config/themes/<name>/` holds one file per app: `hyprland.lua`, `kitty.conf`, `quickshell.js`, `gtk-3.css`, `gtk-4.css`, `qt.conf`, `tmux.conf`, `neovim.lua`, `cava.ini`, `yazi-flavor.toml`, `luciole.toml`, `sonora.json`, `zed.json`. A new theme must at least include `hyprland.lua` and `kitty.conf`. `quickshell.js` is parsed with `sed`, not run, so every color must be a plain `const name = "#rrggbb"` line; the btop theme is generated from it too.
+- `apply-theme.sh` points each app at the active theme. It writes `config/hypr/theme.lua` (`dofile` of the theme's `hyprland.lua`, via `os.getenv("HOME")` so no user path is baked in), `config/kitty/theme.conf`, `config/tmux/theme.conf`, and `config/nvim/theme_name.txt` (nvim watches this file and live-reloads). It copies `zed.json` to `~/.local/share/nyxcraft/zed-themes/nyxcraft.json`, which `config/zed/themes` links to (kept outside the repo because Zed misses theme changes in a folder that is also part of an open project); every `zed.json` must keep the theme name `Nyxcraft`, because Zed's `settings.json` always selects that name and Zed reloads the file live.
+- Quickshell's palette lives in `theme/Theme.qml` (singleton `QuickshellTheme`). `ThemeService` reads a theme's `quickshell.js` through `colors.sh rows THEME` and assigns the colors live, so there is no generated file and no shell reload.
 - `dynamic` theme: its files are generated by matugen from the wallpaper, using `config/matugen/config.toml` and `config/matugen/templates/*`. Edit the templates, not `config/themes/dynamic/*`.
-- `config/hypr/displays.lua` (Display settings) and `config/hypr/barorientation.lua` (bar edge) are per-machine state, ignored by git; everything reading them falls back when they're missing.
-- The active-theme pointers (`hypr/theme.lua`, `kitty/theme.conf`, `tmux/theme.conf`, `nvim/theme_name.txt`, the yazi flavor), `config/themes/dynamic/*` and HyprMod's `hyprland-gui.lua` are gitignored. On a fresh install Home Manager runs `apply-theme.sh --init` (default theme ryo) and creates an empty `hyprland-gui.lua`. Zed's `settings.json` is the exception: theme switches still edit it.
+- `config/hypr/displays.lua` (Display settings) and `config/hypr/barorientation.lua` (bar edge) are per-machine state; everything reading them falls back when they're missing.
+- The active-theme pointers (`hypr/theme.lua`, `kitty/theme.conf`, `tmux/theme.conf`, `nvim/theme_name.txt`, the `zed/themes` link, the yazi flavor), `config/themes/dynamic/*`, `config/hypr/displays.lua` and HyprMod's `hyprland-gui.lua` are listed in `.gitignore`, but most of them were committed anyway, so git still tracks them (list: `git ls-files -ci --exclude-standard`). Treat changes to them as runtime state and leave them out of commits. In the author's clone the pointers are marked `assume-unchanged`, so their changes don't show in `git status`. On a fresh install Home Manager runs `apply-theme.sh --init` (default theme ryo) and creates an empty `hyprland-gui.lua`.
 - Wallpapers are read from `~/Pictures/wallpapers/<theme>/`, which is outside the repo.
 
 ### Quickshell (`config/quickshell`)
-`shell.qml` is the root. It wires together `services/` (singleton-style state such as themes, workspaces, clipboard, weather, and bar layout), `modules/` (UI surfaces such as bar, dock, launcher, OSD, lockscreen, settings, and pickers), `components/material/` (shared Material-style primitives), and `widgets/` (desktop widgets). Shell scripts that the QML calls are in `scripts/`.
+`shell.qml` is the root. Folders:
+- `services/`: all state and background work, no UI (themes, workspaces, clipboard, weather, media, idle, settings, …).
+- `modules/`: UI surfaces. `bar/`, `dock/`, `controlcenter/`, `settings/`, `lockscreen/`, `notification/`, `osd/`, `workspaces/`, `widgets/` (desktop widgets), `panels/` (the single-file popups: launcher, clipboard, pickers, power menu, …) and `overlay/` (the stage they open on).
+- `components/material/`: shared atoms. `theme/`: design tokens. `lib/`: plain JavaScript (settings pages, widget placement, the launcher's calculator). `assets/`: images, fonts and `cava.conf`. `scripts/`: shell scripts called from QML and Hyprland.
+
+- **Services are instances, not singletons** (only `Theme`, `WeatherService`, `Media`, `AudioFeed` and `Icons` are). `shell.qml` or `modules/overlay/PanelOverlay.qml` creates each one once and passes it down as a property. Don't instantiate a service again in a panel, or you get a second, unsynced copy of its state.
+- **Popup panels** (launcher, control center, pickers, power menu, and so on) are created in `PanelOverlay.qml`, not as separate windows. They share a morphing `Notch` "stage", each wrapped by a `PanelSlot`, and only one is active at a time. A new panel extends `PopupPanel` (opening, closing and the `toggle`/`open`/`close` IPC calls come with it, so don't name anything else `toggle`), or `PickerPanel` if it is a searchable list; create it in its `Notch` and add it to `topPanels` or `bottomPanels`, which does the rest. A new inline `component` in an already loaded file fails on hot reload; put it in its own file.
+
+- **User preferences** live in `ShellSettings.schema` (default, range, unit). To add one: add it there, give `Theme.qml` a property of the same name, and add a row to `lib/settings-pages.js`. System controls (Wi-Fi, volume, …) are the `switches`/`levels`/`choices` tables in `SettingsWindow.qml`.
+- **Desktop widgets** extend `modules/widgets/Widget.qml`. `WidgetLayer` resolves their positions with `lib/placement.js` so they never overlap; saved positions are only wishes.
+- **App icons** go through `Icons.path(name, fallback)` (`services/`), not `Quickshell.iconPath`: Qt never sees icons installed after startup, so `Icons` finds those on disk.
+- **Hyprland dispatchers are Lua here:** `hyprctl dispatch dpms off` is a syntax error; use `hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'`.
 
 **Design system.** Every surface is meant to share one visual language, so don't hard-code values:
 - **Tokens:** `theme/Theme.qml` holds the design tokens for shape (`radius*`), spacing (`spacing*`), type and icon sizes (`fontSize*`, `iconSize*`), motion durations, and state-layer opacities. It also has derived color roles: `accentTonal`, `outlineSoft`, `surfaceSolid`.
 - **Atoms:** `components/material/` holds the shared building blocks.
-  - Motion: `SpatialMotion` is a spring for position, size, shape and scale. `EffectMotion` and `ColorMotion` ease without overshoot. Use them as `Behavior on radius { SpatialMotion {} }`.
-  - Other atoms: `StateLayer` (hover/press wash), `Slider` (M3 Expressive; `interactive: false` makes it a read-only meter), `Tile`, `ToggleSwitch`, `IconButton`, `ActionChip`, `Surface`.
+  - Motion: `SpringMotion` is a spring for position, size, shape and scale. `FadeMotion` and `ColorMotion` ease without overshoot. Use them as `Behavior on radius { SpringMotion {} }`.
+  - Text: `StyledText` and `Icon` carry the font, size and color defaults; only set what differs. `Shadow` is the one drop shadow, `ScrollArea` the one scrolling container.
+  - Lists and menus: `PickerList` + `PickerRow` (bottom-up list with a gliding selection), `SearchField`, `EmptyState`, `SlidingMarker` (tabs, segments), `DialogButton`.
+  - Other atoms: `FilledIcon` (solid glyph), `ShuffleButton` and `RepeatButton` (on `MediaToggle`; they read the state with `PlayerProperty`, because Sonora announces stale values), `StateLayer` (hover/press wash), `Slider` (M3 Expressive; `interactive: false` makes it a read-only meter), `Tile`, `ToggleSwitch`, `IconButton`, `Chip`, `Surface`.
 - **Interaction rules:** hover is a state layer, never a scale-up. Presses squeeze with a spring. "On" or "selected" means accent or tonal accent, and the corners round out further. Other palette colors appear only as a deliberate `tint` (e.g. the control center's icon tiles each have their own); otherwise `errorColor` and `warning` mean real errors and warnings.
 
 ### Hyprland (`config/hypr`)
