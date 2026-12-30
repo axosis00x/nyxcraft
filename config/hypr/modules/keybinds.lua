@@ -66,34 +66,9 @@ hl.bind("F8", hl.dsp.exec_cmd("quickshell ipc call osd volumeUp"), { locked = tr
 hl.bind("F9", hl.dsp.exec_cmd("quickshell ipc call osd brightnessDown"), { locked = true })
 hl.bind("F10", hl.dsp.exec_cmd("quickshell ipc call osd brightnessUp"), { locked = true })
 
-local function lockNotify(kind)
-	return hl.dsp.exec_cmd(string.format(
-		[[sh -lc '
-state_dir="${XDG_RUNTIME_DIR:-/tmp}/quickshell-locks"
-mkdir -p "$state_dir"
-lock_file="$state_dir/%s.lock"
-state_file="$state_dir/%s.state"
-exec 9>"$lock_file"
-command -v flock >/dev/null 2>&1 || exit 0
-flock -n 9 || exit 0
-state=$(cat "$state_file" 2>/dev/null || echo 0)
-if [ "$state" = "1" ]; then
-  state=0
-else
-  state=1
-fi
-printf "%%s" "$state" > "$state_file"
-quickshell ipc call osd lockState %s "$state"
-sleep 0.35
-']],
-		kind,
-		kind,
-		kind
-	))
-end
 
-hl.bind("Caps_Lock", lockNotify("capsLock"), { locked = true })
-hl.bind("Num_Lock", lockNotify("numLock"), { locked = true })
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("quickshell ipc call osd lockKey capsLock"), { locked = true, release = true, ignore_mods = true })
+hl.bind("Num_Lock", hl.dsp.exec_cmd("quickshell ipc call osd lockKey numLock"), { locked = true, release = true, ignore_mods = true })
 
 -- screenshots
 hl.bind("Print", hl.dsp.exec_cmd("~/.config/quickshell/scripts/screenshot.sh rc"), { locked = true })
@@ -124,7 +99,6 @@ hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + TAB", hl.dsp.focus({ workspace = "previous" }))
 hl.bind("ALT + TAB", hl.dsp.exec_cmd("quickshell ipc call workspaces next"))
 hl.bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd("quickshell ipc call workspaces prev"))
-hl.bind("ALT + Alt_L", hl.dsp.exec_cmd("quickshell ipc call workspaces activate"), { release = true })
 
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
