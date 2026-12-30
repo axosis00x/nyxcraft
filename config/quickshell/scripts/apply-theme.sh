@@ -2,9 +2,37 @@
 
 set -uo pipefail
 
+# Every theme's zed.json is named "Nyxcraft", which is what Zed's settings.json
+# selects. Zed watches its themes folder, so replacing the file recolors it live.
+# The folder is a link to one outside the repo: with this repo open as a project,
+# Zed's project watcher would otherwise swallow the change and nothing reloads.
+install_zed_theme() {
+	local source="$HOME/.config/themes/$1/zed.json" zed_theme_link="$HOME/.config/zed/themes"
+	local zed_theme_dir="$HOME/.local/share/nyxcraft/zed-themes"
+	if [ ! -f "$source" ]; then
+		echo "nyxcraft: Zed theme missing for theme '$1'" >&2
+		return 0
+	fi
+	mkdir -p "$zed_theme_dir" "$HOME/.config/zed"
+	if [ -d "$zed_theme_link" ] && [ ! -L "$zed_theme_link" ]; then
+		find "$zed_theme_link" -mindepth 1 -maxdepth 1 -exec mv -n -t "$zed_theme_dir" {} +
+		rmdir "$zed_theme_link" || return 0
+	fi
+	ln -sfn "$zed_theme_dir" "$zed_theme_link"
+	cp "$source" "$zed_theme_dir/nyxcraft.json.tmp"
+	mv "$zed_theme_dir/nyxcraft.json.tmp" "$zed_theme_dir/nyxcraft.json"
+}
+
 init=false
 if [ "${1:-}" = "--init" ]; then
-	[ -f "$HOME/.config/hypr/theme.lua" ] && exit 0
+	if [ -f "$HOME/.config/hypr/theme.lua" ]; then
+		# Already set up; only add the Zed theme if this machine predates it.
+		if [ ! -L "$HOME/.config/zed/themes" ] || [ ! -f "$HOME/.config/zed/themes/nyxcraft.json" ]; then
+			active=$(sed -n 's|.*/themes/\([^/]*\)/hyprland\.lua.*|\1|p' "$HOME/.config/hypr/theme.lua" | head -n1)
+			install_zed_theme "${active:-ryo}"
+		fi
+		exit 0
+	fi
 	init=true
 	set -- "${2:-ryo}"
 fi
@@ -80,6 +108,8 @@ else
 	echo "nyxcraft: Sonora palette missing for theme '$theme_name'" >&2
 fi
 
+install_zed_theme "$theme_name"
+
 if [ -f "$theme_dir/quickshell.js" ]; then
 	pal() { sed -n "s/^const $1 = \"\(.*\)\"$/\1/p" "$theme_dir/quickshell.js" | grep -o '[0-9a-fA-F]\{6\}$' | sed 's/^/#/'; }
 	bg=$(pal bg) fg=$(pal textPrimary) muted=$(pal textMuted) sub=$(pal textSecondary)
@@ -147,24 +177,6 @@ if [ -f "$theme_dir/neovim.lua" ]; then
 fi
 
 $init && exit 0
-
-case "$theme_name" in
-gruvbox) zed_theme="Gruvbox Dark" ;;
-mocha) zed_theme="Catppuccin Mocha" ;;
-tokyonight) zed_theme="Aura Dark" ;;
-monochrome) zed_theme="Quasi Monochrome Dark" ;;
-moonfly) zed_theme="One Dark Pro Max" ;;
-ryo) zed_theme="One Dark Pro Max" ;;
-dynamic) zed_theme="One Dark Pro Max" ;;
-transparent) zed_theme="One Dark Pro Max" ;;
-*) zed_theme="" ;;
-esac
-if [ -n "$zed_theme" ] && [ -f "$HOME/.config/zed/settings.json" ]; then
-	sed -i '/"theme": {/,/}/{
-        s/"light": *"[^"]*"/"light": "'"$zed_theme"'"/
-        s/"dark": *"[^"]*"/"dark": "'"$zed_theme"'"/
-    }' "$HOME/.config/zed/settings.json"
-fi
 
 hyprctl reload >/dev/null || true
 pgrep tmux >/dev/null && tmux source-file "$HOME/.config/tmux/tmux.conf" 2>/dev/null || true
