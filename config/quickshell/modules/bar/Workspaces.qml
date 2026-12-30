@@ -10,16 +10,19 @@ Item {
     property bool vertical: false
     property var service: null
     property bool trimToUsed: false
+    // The most dots shown at once. Past it, the next group takes their place.
+    property int cap: 10
+    readonly property int first: Math.floor(Math.max(0, activeIndex) / cap) * cap
     readonly property int count: {
         if (!trimToUsed)
-            return 10;
-        var highest = Math.max(3, activeIndex + 1);
+            return cap;
+        var highest = Math.max(first + 3, activeIndex + 1);
         var list = Hyprland.workspaces.values;
         for (var i = 0; i < list.length; i++) {
             if (list[i].id >= 1 && list[i].id <= 10)
                 highest = Math.max(highest, list[i].id);
         }
-        return highest;
+        return Math.min(cap, 10 - first, highest - first);
     }
     property real dotSize: 10
     property real activeLength: 45
@@ -38,7 +41,7 @@ Item {
                 continue;
             var p = d.mapToItem(root, 0, 0);
             if (px >= p.x - 4 && px <= p.x + d.width + 4 && py >= p.y - 6 && py <= p.y + d.height + 6) {
-                service.openAt(i);
+                service.openAt(first + i);
                 return;
             }
         }
@@ -63,11 +66,12 @@ Item {
                 id: dot
 
                 required property int index
-                readonly property bool isActive: root.activeIndex === index
+                readonly property int slot: root.first + index
+                readonly property bool isActive: root.activeIndex === slot
                 readonly property bool isUrgent: {
                     var list = Hyprland.workspaces.values;
                     for (var i = 0; i < list.length; i++) {
-                        if (list[i].id === index + 1)
+                        if (list[i].id === slot + 1)
                             return list[i].urgent;
                     }
                     return false;
@@ -108,7 +112,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (root.service)
-                            root.service.openAt(dot.index);
+                            root.service.openAt(dot.slot);
                     }
                 }
             }

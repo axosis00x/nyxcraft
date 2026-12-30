@@ -94,6 +94,7 @@ Item {
                 anchors.centerIn: parent
                 vertical: true
                 trimToUsed: true
+                cap: 5
                 service: root.bar.workspacesService
             }
         }
