@@ -69,16 +69,10 @@ Item {
 
         BarButton {
             Layout.alignment: Qt.AlignHCenter
-            onClicked: root.bar.toggleLauncher()
+            onClicked: root.bar.launcher.toggle()
 
-            Image {
+            Logo {
                 anchors.centerIn: parent
-                width: 18
-                height: 18
-                source: Qt.resolvedUrl("../../assets/icons/nix-logo.png")
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
             }
         }
 
@@ -99,10 +93,12 @@ Item {
                 id: workspaces
                 anchors.centerIn: parent
                 vertical: true
+                trimToUsed: true
                 service: root.bar.workspacesService
             }
         }
     }
+
     Item {
         id: middle
         anchors.top: topGroup.bottom
@@ -118,8 +114,10 @@ Item {
             font: title.font
         }
 
+        // In the middle of the whole bar, unless the buttons are in the way.
         ColumnLayout {
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.max(0, Math.min(middle.height - height, strip.y + (strip.height - height) / 2 - middle.y))
             spacing: 10
             visible: middle.height > 40
 
@@ -137,14 +135,11 @@ Item {
                     mipmap: true
                 }
 
-                Text {
+                Icon {
                     anchors.centerIn: parent
                     visible: root.bar.appClass === ""
                     text: "desktop_windows"
                     color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontIcons
-                    font.weight: Palette.Theme.iconWeight
-                    font.pixelSize: Palette.Theme.iconSize
                 }
             }
 
@@ -157,14 +152,13 @@ Item {
                 implicitWidth: title.height
                 implicitHeight: length
 
-                Text {
+                StyledText {
                     id: title
                     anchors.centerIn: parent
                     width: titleBox.length
                     rotation: 90
                     text: root.bar.appTitle || "Desktop"
                     color: Palette.Theme.textSecondary
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeSmall
                     font.weight: Font.Medium
                     elide: Text.ElideRight
@@ -182,66 +176,7 @@ Item {
 
         Pill {
             Layout.alignment: Qt.AlignHCenter
-            visible: tray.implicitHeight > 0
-            implicitHeight: tray.implicitHeight + 8
-
-            Tray {
-                id: tray
-                anchors.centerIn: parent
-                parentWindow: root.bar
-                vertical: true
-                cellSize: root.pillWidth - 8
-                cellRadius: Math.max(0, root.pillRadius - 4)
-            }
-        }
-
-        Pill {
-            id: status
-            Layout.alignment: Qt.AlignHCenter
-            implicitHeight: statusColumn.implicitHeight + 20
-
-            readonly property bool bluetoothOn: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
-
-            StateLayer {
-                radius: parent.radius
-                hovered: statusMouse.containsMouse
-                pressed: statusMouse.pressed
-            }
-
-            MouseArea {
-                id: statusMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.bar.toggleControlCenter()
-            }
-
-            ColumnLayout {
-                id: statusColumn
-                anchors.centerIn: parent
-                spacing: 10
-
-                NetworkIcon {
-                    Layout.alignment: Qt.AlignHCenter
-                }
-
-                StatusIcon {
-                    text: status.bluetoothOn ? "bluetooth" : "bluetooth_disabled"
-                    dim: !status.bluetoothOn
-                }
-
-                Battery {
-                    Layout.alignment: Qt.AlignHCenter
-                    bar: root.bar
-                    vertical: true
-                    showPercent: false
-                }
-            }
-        }
-
-        Pill {
-            Layout.alignment: Qt.AlignHCenter
-            implicitHeight: clockColumn.implicitHeight + 20
+            implicitHeight: clockColumn.implicitHeight + 14
 
             SystemClock {
                 id: clock
@@ -267,68 +202,106 @@ Item {
                 anchors.centerIn: parent
                 spacing: 0
 
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.bottomMargin: 4
-                    text: "schedule"
+                ClockDigits {
+                    text: Qt.formatDateTime(clock.date, "hh")
+                }
+
+                ClockDigits {
+                    text: Qt.formatDateTime(clock.date, "mm")
                     color: Palette.Theme.accent
-                    font.family: Palette.Theme.fontIcons
-                    font.weight: Palette.Theme.iconWeight
+                }
+            }
+        }
+
+        Pill {
+            id: status
+            Layout.alignment: Qt.AlignHCenter
+            implicitHeight: statusColumn.implicitHeight + 16
+
+            readonly property bool bluetoothOn: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
+
+            StateLayer {
+                radius: parent.radius
+                hovered: statusMouse.containsMouse
+                pressed: statusMouse.pressed
+            }
+
+            MouseArea {
+                id: statusMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.bar.controlCenter.toggle()
+            }
+
+            ColumnLayout {
+                id: statusColumn
+                anchors.centerIn: parent
+                spacing: 8
+
+                NetworkIcon {
+                    Layout.alignment: Qt.AlignHCenter
+                }
+
+                Icon {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: status.bluetoothOn
+                    text: "bluetooth"
                     font.pixelSize: Palette.Theme.iconSizeSmall
                 }
 
-                Text {
+                Battery {
                     Layout.alignment: Qt.AlignHCenter
-                    text: Qt.formatDateTime(clock.date, "hh")
-                    color: Palette.Theme.textPrimary
-                    font.family: Palette.Theme.fontSans
-                    font.pixelSize: Palette.Theme.fontSizeBody
-                    font.weight: Font.DemiBold
+                    bar: root.bar
+                    vertical: true
                 }
+            }
+        }
 
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: Qt.formatDateTime(clock.date, "mm")
-                    color: Palette.Theme.textPrimary
-                    font.family: Palette.Theme.fontSans
-                    font.pixelSize: Palette.Theme.fontSizeBody
-                    font.weight: Font.DemiBold
-                }
+        Pill {
+            Layout.alignment: Qt.AlignHCenter
+            visible: tray.implicitHeight > 0
+            implicitHeight: tray.implicitHeight + 8
+
+            Tray {
+                id: tray
+                anchors.centerIn: parent
+                parentWindow: root.bar
+                vertical: true
+                cellSize: root.pillWidth - 8
+                cellRadius: Math.max(0, root.pillRadius - 4)
             }
         }
 
         BarButton {
             Layout.alignment: Qt.AlignHCenter
-            onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "settings", "toggle"])
+            onClicked: root.bar.toggleSettings()
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 text: "settings"
                 color: Palette.Theme.textSecondary
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
             }
         }
 
         BarButton {
+            id: power
             Layout.alignment: Qt.AlignHCenter
-            onClicked: {
-                if (root.bar.powerMenu && typeof root.bar.powerMenu.togglePowerMenu === "function")
-                    root.bar.powerMenu.togglePowerMenu();
-            }
+            onClicked: root.bar.powerMenu.toggle()
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 text: "power_settings_new"
-                color: Palette.Theme.errorColor
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
+                color: power.hovered ? Palette.Theme.errorColor : Palette.Theme.textSecondary
+
+                Behavior on color {
+                    ColorMotion {}
+                }
             }
         }
     }
-    component Pill: BarSection {
+
+    component Pill: Capsule {
         implicitWidth: root.pillWidth
         radius: root.pillRadius
         color: Palette.Theme.surfaceContainerHigh
@@ -337,6 +310,7 @@ Item {
     component BarButton: Item {
         id: button
 
+        readonly property alias hovered: buttonMouse.containsMouse
         signal clicked
 
         implicitWidth: root.pillWidth
@@ -344,7 +318,7 @@ Item {
 
         scale: buttonMouse.pressed ? 0.88 : 1
         Behavior on scale {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
                 bouncy: true
             }
@@ -362,20 +336,6 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: button.clicked()
-        }
-    }
-
-    component StatusIcon: Text {
-        property bool dim: false
-
-        Layout.alignment: Qt.AlignHCenter
-        color: dim ? Palette.Theme.textMuted : Palette.Theme.textPrimary
-        font.family: Palette.Theme.fontIcons
-        font.weight: Palette.Theme.iconWeight
-        font.pixelSize: Palette.Theme.iconSizeSmall
-
-        Behavior on color {
-            ColorMotion {}
         }
     }
 }

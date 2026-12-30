@@ -1,11 +1,11 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import "../../components/material"
+import "../../services"
 import "../../theme" as Palette
 
 PanelWindow {
@@ -49,6 +49,8 @@ PanelWindow {
     property string centerMode: "normal"
     property bool centerActivitySuppressed: false
     property bool centerActivityVisible: false
+    // A see-through panel is open over the capsule, which would show through it.
+    property bool centerCovered: false
     Timer {
         id: centerActivityResume
         interval: 1200
@@ -65,20 +67,12 @@ PanelWindow {
     property var launcher: null
     property var controlCenter: null
     property var powerMenu: null
-    property var themePicker: null
-    property var clipboard: null
     property var mediaPanel: null
     property var toolMenu: null
-    property var calendarPicker: null
     property var workspacesService: null
-    property var ensureControlCenter: null
-    property real osdValue: 0
-    property string osdLabel: "0%"
-    property var osd: null
+    property var toggleSettings: function () {}
 
     readonly property real centerCapsuleSlabWidth: centerCapsule ? centerCapsule.slabWidth : 120
-
-    readonly property real minLevel: 0.05
 
     function scrollCenterModule(deltaY) {
         if (centerMode !== "normal" || deltaY === 0)
@@ -100,33 +94,11 @@ PanelWindow {
         centerModuleIndex = (centerModuleIndex + dir + len) % len;
     }
 
-    property real currentVolume: 0.5
-    property real currentBrightness: 0.5
-    property bool currentVolumeMuted: false
-    property bool suppressVolumeOsd: false
-    property bool suppressBrightnessOsd: false
     property string appClass: ""
     property string appTitle: "Desktop"
 
-    property var player: {
-        var list = Mpris.players.values;
-        if (list.length === 0)
-            return null;
-        for (var i = 0; i < list.length; i++) {
-            if (list[i].playbackState === MprisPlaybackState.Playing)
-                return list[i];
-        }
-        return list[0];
-    }
-
-    property bool mediaPlaying: {
-        var list = Mpris.players.values;
-        for (var i = 0; i < list.length; i++) {
-            if (list[i].playbackState === MprisPlaybackState.Playing)
-                return true;
-        }
-        return false;
-    }
+    readonly property var player: Media.current
+    readonly property bool mediaPlaying: Media.isPlaying
 
     onMediaPlayingChanged: {
         if (compact) {
@@ -172,111 +144,25 @@ PanelWindow {
         }
     }
 
+    // record.sh reports starts and stops; the timer only notices a crash.
+    IpcHandler {
+        target: "recording"
+        function refresh(): void {
+            bar.checkRecording();
+        }
+    }
+
     Timer {
         id: recordingTimer
         interval: 3000
-        running: true
+        running: bar.isRecording
         repeat: true
         onTriggered: bar.checkRecording()
     }
 
     Component.onCompleted: {
-        readVolume(true);
-        readBrightness(true);
         readBattery();
         checkRecording();
-    }
-
-    function showOsd(kind, value, label) {
-        osdValue = Math.max(0, Math.min(1, value));
-        osdLabel = label !== undefined ? label : (Math.round(osdValue * 100) + "%");
-        if (osd)
-            osd.showMeter(kind, osdValue, osdLabel);
-    }
-
-    function showLockOsd(kind, enabled) {
-        if (osd)
-            osd.showLock(kind, enabled);
-    }
-
-    function syncControlCenterVolume() {
-        var panel = getControlCenter(false);
-        if (panel && typeof panel.syncVolumeFromBar === "function")
-            panel.syncVolumeFromBar(currentVolume, currentVolumeMuted);
-    }
-
-    function syncControlCenterBrightness() {
-        var panel = getControlCenter(false);
-        if (panel && typeof panel.syncBrightnessFromBar === "function")
-            panel.syncBrightnessFromBar(currentBrightness);
-    }
-
-    function syncVolumeFromControlCenter(value, muted, show) {
-        currentVolume = Math.max(0, Math.min(1, value));
-        currentVolumeMuted = muted;
-        if (show)
-            showOsd("volume", currentVolume, muted ? "Muted" : undefined);
-    }
-
-    function syncBrightnessFromControlCenter(value, show) {
-        currentBrightness = Math.max(0, Math.min(1, value));
-        if (show)
-            showOsd("brightness", currentBrightness);
-    }
-
-    function parseVolume(data) {
-        var match = data.match(/Volume:\s+([0-9.]+)/);
-        if (!match || match.length < 2)
-            return;
-        var volume = Number(match[1]);
-        if (isNaN(volume))
-            return;
-        currentVolume = volume;
-        currentVolumeMuted = /MUTED/.test(data);
-        syncControlCenterVolume();
-        if (!suppressVolumeOsd)
-            showOsd("volume", volume, currentVolumeMuted ? "Muted" : undefined);
-        suppressVolumeOsd = false;
-    }
-
-    function adjustVolume(delta) {
-        var target = Math.max(minLevel, Math.min(1, currentVolume + delta));
-        volumeAction.exec(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", Math.round(target * 100) + "%"]);
-    }
-
-    function toggleMute() {
-        volumeAction.exec(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
-    }
-
-    function readVolume(silent) {
-        if (silent)
-            suppressVolumeOsd = true;
-        volumeRead.exec(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]);
-    }
-
-    function parseBrightness(data) {
-        var parts = data.trim().split(",");
-        if (parts.length < 5)
-            return;
-        var percent = Number(parts[3].replace("%", ""));
-        if (isNaN(percent))
-            return;
-        currentBrightness = percent / 100;
-        syncControlCenterBrightness();
-        if (!suppressBrightnessOsd)
-            showOsd("brightness", currentBrightness);
-        suppressBrightnessOsd = false;
-    }
-
-    function readBrightness(silent) {
-        if (silent)
-            suppressBrightnessOsd = true;
-        brightnessRead.exec(["brightnessctl", "-m"]);
-    }
-
-    function adjustBrightness(up) {
-        var target = Math.max(minLevel, Math.min(1, currentBrightness + (up ? 0.05 : -0.05)));
-        brightnessSet.exec(["brightnessctl", "set", Math.round(target * 100) + "%"]);
     }
 
     function readBattery() {
@@ -287,88 +173,9 @@ PanelWindow {
         batteryStatusRead.exec(["sh", "-c", "cat /sys/class/power_supply/BAT*/status 2>/dev/null || echo 'None'"]);
     }
 
-    property var iconCache: ({})
     function iconForClass(cls) {
-        if (!cls)
-            return "";
-        if (iconCache[cls] !== undefined)
-            return iconCache[cls];
-        var entry = DesktopEntries.heuristicLookup(cls);
-        var res = "";
-        if (entry && entry.icon)
-            res = Quickshell.iconPath(entry.icon, true);
-        else
-            res = Quickshell.iconPath(cls, true);
-        iconCache[cls] = res;
-        return res;
-    }
-
-    function getControlCenter(create) {
-        if (create && typeof ensureControlCenter === "function")
-            return ensureControlCenter();
-        return controlCenter;
-    }
-
-    function toggleControlCenter() {
-        var panel = getControlCenter(true);
-        if (panel)
-            panel.toggleControlCenter();
-    }
-
-    function closeControlCenter(immediate) {
-        var panel = getControlCenter(false);
-        if (panel && panel.visible)
-            panel.closeControlCenter(immediate);
-    }
-
-    function openLauncher() {
-        if (launcher)
-            launcher.openLauncher();
-    }
-
-    function closeLauncher(immediate) {
-        if (launcher && launcher.visible)
-            launcher.closeLauncher(immediate);
-    }
-
-    function toggleLauncher() {
-        if (!launcher)
-            return;
-        if (launcher.visible && !launcher.closing)
-            launcher.closeLauncher();
-        else
-            launcher.openLauncher();
-    }
-
-    IpcHandler {
-        target: "osd"
-
-        function volume(value: real): void {
-            bar.syncVolumeFromControlCenter(value > 1 ? value / 100 : value, bar.currentVolumeMuted, true);
-            bar.syncControlCenterVolume();
-        }
-        function brightness(value: real): void {
-            bar.syncBrightnessFromControlCenter(value > 1 ? value / 100 : value, true);
-            bar.syncControlCenterBrightness();
-        }
-        function lockState(kind: string, enabled: string): void {
-            bar.showLockOsd(kind, !(enabled === "1" || String(enabled).toLowerCase() === "true"));
-        }
-        function volumeUp(): void {
-            bar.adjustVolume(0.05);
-        }
-        function volumeDown(): void {
-            bar.adjustVolume(-0.05);
-        }
-        function mute(): void {
-            bar.toggleMute();
-        }
-        function brightnessUp(): void {
-            bar.adjustBrightness(true);
-        }
-        function brightnessDown(): void {
-            bar.adjustBrightness(false);
-        }
+        var entry = cls ? DesktopEntries.heuristicLookup(cls) : null;
+        return Icons.path(entry && entry.icon ? entry.icon : cls);
     }
 
     Connections {
@@ -384,37 +191,6 @@ PanelWindow {
                 bar.appClass = event.data.substring(0, idx);
                 bar.appTitle = event.data.substring(idx + 1);
             }
-        }
-    }
-
-    Process {
-        id: brightnessSet
-        command: ["brightnessctl", "set", "+5%"]
-        onExited: bar.readBrightness()
-    }
-
-    Process {
-        id: volumeAction
-        onExited: bar.readVolume()
-    }
-
-    Process {
-        id: volumeRead
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
-
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: data => bar.parseVolume(data)
-        }
-    }
-
-    Process {
-        id: brightnessRead
-        command: ["brightnessctl", "-m"]
-
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: data => bar.parseBrightness(data)
         }
     }
 
@@ -469,7 +245,7 @@ PanelWindow {
         visible: !bar.vertical && opacity > 0.01
         opacity: bar.compact ? 0 : 1
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
         anchors {
             top: parent.top
@@ -481,7 +257,7 @@ PanelWindow {
         }
         height: 30
 
-        LauncherIsland {
+        LauncherButton {
             id: launcherIsland
             radius: bar.capsuleRadius
             anchors.left: parent.left
@@ -490,7 +266,7 @@ PanelWindow {
             bar: bar
         }
 
-        BarSection {
+        Capsule {
             id: workspacesCapsule
             radius: bar.capsuleRadius
             anchors.left: launcherIsland.right
@@ -514,7 +290,7 @@ PanelWindow {
             }
         }
 
-        BarSection {
+        Capsule {
             id: weatherCapsule
             radius: bar.capsuleRadius
             anchors.left: workspacesCapsule.right
@@ -522,9 +298,14 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: weather.implicitWidth + 24
             visible: !bar.vertical && weather.available
+
+            Weather {
+                id: weather
+                anchors.centerIn: parent
+            }
         }
 
-        BarSection {
+        Capsule {
             id: batteryCapsule
             radius: bar.capsuleRadius
             anchors.verticalCenter: parent.verticalCenter
@@ -541,7 +322,7 @@ PanelWindow {
             }
         }
 
-        BarSection {
+        Capsule {
             id: bongoCapsule
             radius: bar.capsuleRadius
             anchors.right: bar.batteryAvailable ? batteryCapsule.left : rightCapsule.left
@@ -557,7 +338,7 @@ PanelWindow {
             }
         }
 
-        BarSection {
+        Capsule {
             id: rightCapsule
             radius: bar.capsuleRadius
             anchors.right: powerCapsule.left
@@ -591,13 +372,13 @@ PanelWindow {
                     stateRadius: rightCapsule.radius - rightCapsule.buttonInset
                     Layout.alignment: Qt.AlignVCenter
                     onClicked: {
-                        Quickshell.execDetached(["quickshell", "ipc", "call", "settings", "toggle"]);
+                        bar.toggleSettings();
                     }
                 }
             }
         }
 
-        BarSection {
+        Capsule {
             id: powerCapsule
             anchors.right: parent.right
             anchors.rightMargin: 4
@@ -605,21 +386,16 @@ PanelWindow {
             implicitWidth: 30
             implicitHeight: 30
             radius: bar.capsuleRadius
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 text: "\ue8ac"
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
             }
 
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    if (bar.powerMenu && typeof bar.powerMenu.togglePowerMenu === "function")
-                        bar.powerMenu.togglePowerMenu();
+                    bar.powerMenu.toggle();
                 }
             }
         }
@@ -633,16 +409,10 @@ PanelWindow {
         thickness: Palette.Theme.barThickness
     }
 
-    Weather {
-        id: weather
-        parent: weatherCapsule
-        vertical: false
-        anchors.centerIn: parent
-    }
-
     Notch {
         id: centerCapsule
         visible: !bar.vertical
+        opacity: bar.centerCovered ? 0 : 1
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         island: bar.island
@@ -682,7 +452,7 @@ PanelWindow {
 
         Behavior on slabHeight {
             enabled: !dropInAnim.running
-            SpatialMotion {}
+            SpringMotion {}
         }
 
         Component.onCompleted: dropInAnim.start()
@@ -692,20 +462,20 @@ PanelWindow {
             target: centerCapsule
             property: "slabHeight"
             to: centerCapsule.restHeight
-            duration: 480
+            duration: Palette.Theme.motionSlow
             easing.type: Easing.OutBack
             easing.overshoot: 1.0
             onStopped: centerCapsule.slabHeight = Qt.binding(() => centerCapsule.restHeight)
         }
 
         Behavior on slabWidth {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
             }
         }
 
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
 
         RowLayout {
@@ -715,7 +485,7 @@ PanelWindow {
             visible: centerCapsule.activeCenterModule === "apps" && bar.appClass !== "" && !bar.centerActivityVisible
             opacity: bar.centerMode === "normal" && centerCapsule.activeCenterModule === "apps" && bar.appClass !== "" && !bar.centerActivityVisible ? 1 : 0
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
 
             IconImage {
@@ -727,9 +497,8 @@ PanelWindow {
                 Layout.alignment: Qt.AlignVCenter
             }
 
-            Text {
+            StyledText {
                 text: bar.appTitle
-                color: Palette.Theme.textPrimary
                 font.family: Palette.Theme.fontMono
                 font.pixelSize: Palette.Theme.fontSizeSmall
                 font.weight: Font.DemiBold
@@ -746,21 +515,18 @@ PanelWindow {
             visible: centerCapsule.activeCenterModule === "apps" && bar.appClass === "" && !bar.centerActivityVisible
             opacity: bar.centerMode === "normal" && centerCapsule.activeCenterModule === "apps" && bar.appClass === "" && !bar.centerActivityVisible ? 1 : 0
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
 
-            Text {
+            Icon {
                 text: "desktop_windows"
                 color: Palette.Theme.textMuted
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
                 font.pixelSize: 14
                 Layout.alignment: Qt.AlignVCenter
             }
 
-            Text {
+            StyledText {
                 text: "Desktop"
-                color: Palette.Theme.textPrimary
                 font.family: Palette.Theme.fontMono
                 font.pixelSize: Palette.Theme.fontSizeSmall
                 font.weight: Font.DemiBold
@@ -776,21 +542,21 @@ PanelWindow {
             visible: centerCapsule.activeCenterModule === "cava" && !bar.centerActivityVisible
             opacity: bar.centerMode === "normal" && centerCapsule.activeCenterModule === "cava" && !bar.centerActivityVisible ? 1 : 0
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
 
-            Cava {
+            MusicWave {
                 id: cavaVisualizer
                 anchors.centerIn: parent
                 active: bar.mediaPlaying && cavaContent.visible && !bar.vertical
                 visible: bar.mediaPlaying
                 opacity: bar.mediaPlaying ? 1 : 0
                 Behavior on opacity {
-                    EffectMotion {}
+                    FadeMotion {}
                 }
             }
 
-            Text {
+            StyledText {
                 id: silenceText
                 anchors.centerIn: parent
                 text: "Enjoy Silence"
@@ -800,7 +566,7 @@ PanelWindow {
                 font.family: Palette.Theme.fontMono
                 font.pixelSize: Palette.Theme.fontSizeSmall
                 Behavior on opacity {
-                    EffectMotion {}
+                    FadeMotion {}
                 }
             }
         }
@@ -811,7 +577,7 @@ PanelWindow {
             visible: centerCapsule.activeCenterModule === "compact" && !bar.centerActivityVisible
             opacity: visible ? 1 : 0
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
 
             Workspaces {
@@ -824,12 +590,9 @@ PanelWindow {
                 gap: 4
             }
 
-            Text {
+            StyledText {
                 Layout.alignment: Qt.AlignVCenter
                 text: Qt.formatDateTime(compactClock.date, "hh:mm")
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
-                font.pixelSize: Palette.Theme.fontSizeBody
                 font.weight: Font.DemiBold
 
                 SystemClock {
@@ -855,7 +618,7 @@ PanelWindow {
             visible: centerCapsule.activeCenterModule === "clock" && !bar.centerActivityVisible
             opacity: bar.centerMode === "normal" && centerCapsule.activeCenterModule === "clock" && !bar.centerActivityVisible ? 1 : 0
             Behavior on opacity {
-                EffectMotion {}
+                FadeMotion {}
             }
 
             Clock {}
@@ -885,9 +648,7 @@ PanelWindow {
             }
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton) {
-                    bar.closeControlCenter();
-                    if (bar.mediaPanel)
-                        bar.mediaPanel.toggleMediaPanel();
+                    bar.mediaPanel.toggle();
                     return;
                 }
                 if (bar.compact && centerCapsule.activeCenterModule === "compact") {
@@ -898,7 +659,7 @@ PanelWindow {
                     }
                 }
 
-                bar.toggleControlCenter();
+                bar.controlCenter.toggle();
             }
         }
 
