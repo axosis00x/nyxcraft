@@ -2,6 +2,7 @@
   lib,
   config,
   pkgs,
+  settings,
   ...
 }:
 let
@@ -31,8 +32,7 @@ in
           enable = true;
           enableOffloadCmd = true;
         };
-        intelBusId = "PCI:0:2:0";
-        nvidiaBusId = "PCI:1:0:0";
+        inherit (settings) intelBusId nvidiaBusId;
       };
     };
   };

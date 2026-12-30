@@ -53,6 +53,7 @@ in
     ssh.githubIdentityFile = mkOption {
       type = types.str;
       default = "~/.ssh/github";
+      description = "Private key used for github.com.";
     };
 
     timezone = mkOption {
@@ -87,6 +88,16 @@ in
     };
 
     nvidiaOptimus = flag "NVIDIA Optimus (Intel + NVIDIA laptop graphics): modules/system/gpu.";
+    intelBusId = mkOption {
+      type = types.strMatching "PCI:[0-9]+:[0-9]+:[0-9]+";
+      default = "PCI:0:2:0";
+      description = "Bus ID of the Intel graphics (nvidiaOptimus only).";
+    };
+    nvidiaBusId = mkOption {
+      type = types.strMatching "PCI:[0-9]+:[0-9]+:[0-9]+";
+      default = "PCI:1:0:0";
+      description = "Bus ID of the NVIDIA graphics (nvidiaOptimus only).";
+    };
     dataDrive = flag "The original machine's extra ext4 drive at ~/DataSSD: modules/system/storage.";
     vm = flag "Running inside a virtual machine (guest clipboard and QEMU agents).";
 
