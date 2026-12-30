@@ -30,19 +30,19 @@ main() {
         exit 1
     fi
 
-    # git and lspci aren't on a fresh install; borrow them from nixpkgs.
-    local shell=(nix-shell -p git pciutils --run)
+    # git isn't on a fresh install; borrow it from nixpkgs.
+    local shell=(nix-shell -p git --run)
 
-    # Fetch them once up front with Nix's per-path download log hidden, so
+    # Fetch it once up front with Nix's per-path download log hidden, so
     # it doesn't bury the installer; the log is shown only if it fails.
     echo
-    say "Getting git and pciutils from nixpkgs (the first run downloads them)"
+    say "Getting git from nixpkgs (the first run downloads it)"
     local log
     log=$(mktemp)
     if ! "${shell[@]}" true >"$log" 2>&1; then
         cat "$log" >&2
         rm -f "$log"
-        fail "Couldn't get git and pciutils from nixpkgs; check the network and retry."
+        fail "Couldn't get git from nixpkgs; check the network and retry."
         exit 1
     fi
     rm -f "$log"

@@ -119,6 +119,17 @@ current() {
     { grep -oE "^\s*$1 = [^;]+;" "$settings_file" 2>/dev/null || true; } | head -1 | sed -E 's/.*= *"?([^";]*)"?;/\1/'
 }
 
+# Quote a value for a Nix string, so quotes, backslashes and ${ stay text.
+nix_string() {
+    local s=$1
+    s=${s//\\/\\\\}
+    s=${s//\"/\\\"}
+    s=${s//\$\{/\\\$\{}
+    printf '"%s"' "$s"
+}
+
+yes_no() { if [[ $1 == true ]]; then echo y; else echo n; fi; }
+
 # Accept an exact timezone or search the available names by city or region.
 pick_timezone() {
     local default=${default_tz:-$(current timezone)}
@@ -191,11 +202,16 @@ BANNER
 if [[ ! -e /etc/NIXOS ]]; then
     $demo && warn "Not on NixOS; fine for a demo." || die "This installer is for NixOS."
 fi
-command -v git >/dev/null || die "git is missing. Try: nix-shell -p git pciutils --run ./install.sh"
+command -v git >/dev/null || die "git is missing. Try: nix-shell -p git --run ./install.sh"
 
 repo=$(cd "$(dirname "$0")" && pwd)
 cd "$repo"
 [[ -f flake.nix && -d hosts && -d modules/host ]] || die "Run this from the nyxcraft repository."
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "$repo isn't a git checkout. Clone it instead of downloading a zip."
+case "$(uname -m)" in
+    x86_64) system=x86_64-linux ;;
+    *) die "nyxcraft only supports 64-bit Intel and AMD machines, not $(uname -m)." ;;
+esac
 
 banner
 
@@ -214,7 +230,11 @@ ask hostname "Hostname" "$(hostname)"
 [[ $hostname =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || die "Invalid hostname: $hostname"
 host_dir="hosts/$hostname"
 settings_file="$host_dir/settings.nix"
-[[ -f $settings_file ]] && ok "Found $settings_file; its values are the defaults."
+new_host=true
+if [[ -f $settings_file ]]; then
+    new_host=false
+    ok "Found $settings_file; its values are the defaults."
+fi
 pick_timezone
 
 # Reuse saved or global Git identity; allow the email to remain unset.
@@ -231,45 +251,85 @@ while true; do
     warn "That doesn't look like an email address."
 done
 
+new_user=false
 if getent passwd "$username" >/dev/null; then
     ok "User '$username' exists; it keeps its password, home and files."
 else
+    new_user=true
     warn "User '$username' doesn't exist yet; NixOS creates it on switch (then: sudo passwd $username)."
 fi
 
 # ── 2. hardware ─────────────────────────────────────────────────────────────
 section "Hardware"
-# Enable Optimus only when both Intel and NVIDIA graphics are detected.
-if command -v lspci >/dev/null && lspci | grep -qi 'vga.*nvidia\|3d.*nvidia' && lspci | grep -qi 'vga.*intel'; then
+# Prints the bus ID of the first graphics card from a vendor in the form the
+# NVIDIA module wants, e.g. PCI:1:0:0. Read from /sys, so lspci isn't needed.
+gpu_bus_id() {
+    local vendor=$1 device address
+    for device in /sys/bus/pci/devices/*; do
+        [[ $(cat "$device/class" 2>/dev/null) == 0x03* ]] || continue
+        [[ $(cat "$device/vendor" 2>/dev/null) == "$vendor" ]] || continue
+        address=${device##*/}
+        [[ $address =~ ^[0-9a-f]+:([0-9a-f]+):([0-9a-f]+)\.([0-9a-f]+)$ ]] || continue
+        printf 'PCI:%d:%d:%d' "$((16#${BASH_REMATCH[1]}))" "$((16#${BASH_REMATCH[2]}))" "$((16#${BASH_REMATCH[3]}))"
+        return
+    done
+}
+
+intel_bus=$(gpu_bus_id 0x8086)
+nvidia_bus=$(gpu_bus_id 0x10de)
+default_nvidia=n
+if [[ -n $intel_bus && -n $nvidia_bus ]]; then
     default_nvidia=y
-    note "Detected Intel + NVIDIA graphics."
-else
-    default_nvidia=n
+    note "Detected Intel + NVIDIA graphics ($intel_bus, $nvidia_bus)."
 fi
+# An earlier choice wins over detection, here and below.
+saved=$(current nvidiaOptimus)
+[[ -n $saved ]] && default_nvidia=$(yes_no "$saved")
 nvidia=false
 confirm "NVIDIA Optimus (Intel + NVIDIA hybrid) graphics?" "$default_nvidia" && nvidia=true
+if $nvidia && [[ -z $intel_bus || -z $nvidia_bus ]]; then
+    warn "Couldn't find both graphics cards; check the bus IDs in $settings_file."
+fi
+intel_bus=${intel_bus:-$(current intelBusId)}
+nvidia_bus=${nvidia_bus:-$(current nvidiaBusId)}
+intel_bus=${intel_bus:-PCI:0:2:0}
+nvidia_bus=${nvidia_bus:-PCI:1:0:0}
 
 # The configured data-drive UUID is machine-specific; offer it only if present.
 data_drive=false
-data_uuid=$(grep -o 'by-uuid/[0-9a-f-]*' modules/system/storage/default.nix | cut -d/ -f2)
+data_uuid=$(grep -o 'by-uuid/[0-9a-f-]*' modules/system/storage/default.nix | cut -d/ -f2 || true)
 if [[ -n $data_uuid && -e /dev/disk/by-uuid/$data_uuid ]]; then
-    confirm "Mount the DataSSD drive at ~/DataSSD?" y && data_drive=true
+    saved=$(current dataDrive)
+    confirm "Mount the DataSSD drive at ~/DataSSD?" "$(yes_no "${saved:-true}")" && data_drive=true
+elif [[ $(current dataDrive) == true ]]; then
+    warn "The DataSSD drive isn't connected; keeping it configured (it is skipped at boot)."
+    data_drive=true
 fi
 
-# Select the bootloader from firmware mode; verify the GRUB disk on legacy BIOS.
-efi_mount=/boot
-grub_device=""
-if [[ -d /sys/firmware/efi ]]; then
-    boot_loader=systemd-boot
-    efi_mount=$(findmnt -rno TARGET -t vfat 2>/dev/null | grep -m1 '^/boot' || true)
+# Keep the boot loader this host already uses; otherwise pick it from the
+# firmware mode, and verify the GRUB disk on legacy BIOS.
+boot_loader=$(current loader)
+efi_mount=$(current efiMount)
+grub_device=$(current grubDevice)
+if [[ -z $boot_loader ]]; then
+    [[ -d /sys/firmware/efi ]] && boot_loader=systemd-boot || boot_loader=grub
+fi
+if [[ $boot_loader == systemd-boot ]]; then
+    [[ -d /sys/firmware/efi ]] || die "This machine booted in legacy BIOS mode, but $settings_file asks for systemd-boot."
+    [[ -n $efi_mount ]] || efi_mount=$(findmnt -rno TARGET -t vfat 2>/dev/null | grep -m1 -E '^/(boot|efi)' || true)
     efi_mount=${efi_mount:-/boot}
     note "UEFI firmware: systemd-boot, EFI partition at $efi_mount."
 else
-    boot_loader=grub
-    root_disk=$(lsblk -no pkname "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
-    note "Legacy BIOS firmware: GRUB."
-    ask grub_device "GRUB disk" "/dev/${root_disk:-sda}"
-    [[ -b $grub_device ]] || warn "$grub_device isn't a block device; check it."
+    efi_mount=${efi_mount:-/boot}
+    if [[ -z $grub_device ]]; then
+        # Btrfs adds its subvolume to the source: /dev/sda2[/root]
+        root_source=$(findmnt -no SOURCE / | sed 's/\[.*//')
+        root_disk=$(lsblk -no pkname "$root_source" 2>/dev/null | head -1 || true)
+        grub_device=/dev/${root_disk:-sda}
+    fi
+    note "Boot loader: GRUB."
+    ask grub_device "GRUB disk" "$grub_device"
+    [[ $grub_device == nodev || -b $grub_device ]] || warn "$grub_device isn't a block device; check it."
 fi
 
 # Enable guest integration when running inside a virtual machine.
@@ -418,42 +478,66 @@ if [[ ! -f $host_dir/hardware-configuration.nix ]] || confirm "Regenerate hardwa
     fi
 fi
 
+# The GitHub key: the one from before, else one that exists, else a new one.
+# Home Manager points ssh at this same path.
+github_key=$(current ssh.githubIdentityFile)
+if [[ -z $github_key ]]; then
+    github_key=\~/.ssh/github
+    [[ ! -f $HOME/.ssh/github && -f $HOME/.ssh/id_ed25519 ]] && github_key=\~/.ssh/id_ed25519
+fi
+
+# displays.lua holds one machine's monitors. A fresh clone can still carry the
+# author's, so drop it on a new host unless it was changed here.
+displays=config/hypr/displays.lua
+if $new_host && [[ -f $displays ]] && git diff --quiet HEAD -- "$displays" 2>/dev/null && git cat-file -e "HEAD:$displays" 2>/dev/null; then
+    info "Clearing another machine's monitor settings"
+    run rm -f "$displays"
+fi
+
 info "Writing $settings_file"
 write_file "$settings_file" <<EOF
 # Host-specific values are validated against modules/settings.nix and passed
-# to the NixOS and Home Manager modules as `settings`.
+# to the NixOS and Home Manager modules as "settings".
 {
+  system = "$system";
+
   # Login name and its home directory (/home/<username>).
-  username = "$username";
-  fullName = "$full_name";
+  username = $(nix_string "$username");
+  fullName = $(nix_string "$full_name");
 
   # Where this repo is cloned; config/ is linked into ~/.config from here.
-  repoPath = "$repo";
+  repoPath = $(nix_string "$repo");
 
   # Git commit identity (an empty string leaves it unset).
   git = {
-    name = "$git_name";
-    email = "$git_email";
+    name = $(nix_string "$git_name");
+    email = $(nix_string "$git_email");
   };
+
+  # Private key used for github.com.
+  ssh.githubIdentityFile = $(nix_string "$github_key");
 
   # The hostname is this folder's name (hosts/<hostname>), also used as
   # the flake output: nixos-rebuild switch --flake ~/nyxcraft#<hostname>
-  timezone = "$timezone";
+  timezone = $(nix_string "$timezone");
 
   # Release this machine was first installed with; never bump it.
-  stateVersion = "$state";
+  stateVersion = $(nix_string "$state");
 
   # "systemd-boot" for UEFI (efiMount = the EFI partition's mount point),
   # "grub" for legacy BIOS (grubDevice = the boot disk, e.g. /dev/sda).
   boot = {
     loader = "$boot_loader";
-    efiMount = "$efi_mount";
-    grubDevice = "$grub_device";
+    efiMount = $(nix_string "$efi_mount");
+    grubDevice = $(nix_string "$grub_device");
   };
 
   # Hardware specific to the original machine; turn off elsewhere.
   # NVIDIA Optimus (Intel + NVIDIA laptop graphics): modules/system/gpu
   nvidiaOptimus = $nvidia;
+  # Where the two graphics cards sit (only used with nvidiaOptimus).
+  intelBusId = "$intel_bus";
+  nvidiaBusId = "$nvidia_bus";
   # Extra ext4 drive mounted by UUID at ~/DataSSD: modules/system/storage
   dataDrive = $data_drive;
   # Running inside a virtual machine (enables the guest clipboard agent).
@@ -471,19 +555,22 @@ write_file "$settings_file" <<EOF
 }
 EOF
 
-# Flakes only see files git knows about.
-info "Staging files for the flake"
-run git add -A
+# Flakes only see files git knows about. Only this host's folder is staged;
+# anything else you were working on is left alone.
+info "Staging $host_dir for the flake"
+run git add -- "$host_dir"
+untracked=$(git ls-files --others --exclude-standard -- '*.nix' || true)
+[[ -z $untracked ]] || $demo || warn "Not in git yet, so the build can't see them: ${untracked//$'\n'/, }"
 
 ok "Configuration written"
 [[ -n $git_email ]] || warn "No git email set; add it to $settings_file later (git.email)."
 
 # ── 5. GitHub over SSH ──────────────────────────────────────────────────────
-# Optional GitHub SSH setup. OpenSSH uses the default id_ed25519 path, and
-# Home Manager enables ssh-agent with AddKeysToAgent. --yes skips the prompt.
+# Optional GitHub SSH setup. Home Manager enables ssh-agent with
+# AddKeysToAgent. --yes skips the prompt.
 section "GitHub over SSH"
 ssh_status=skipped
-key="$HOME/.ssh/id_ed25519"
+key=${github_key/#\~/$HOME}
 if $assume_yes; then
     note "Skipped with --yes; run ./install.sh again to set it up."
 elif confirm "Set up an SSH key for pushing to GitHub?" y; then
@@ -509,7 +596,7 @@ elif confirm "Set up an SSH key for pushing to GitHub?" y; then
         if [[ $reply != s ]]; then
             # GitHub answers "Hi <user>! You've successfully authenticated…"
             # and exits 1 (no shell access), so judge by the message.
-            reply=$(ssh -T -o StrictHostKeyChecking=accept-new -o BatchMode=yes git@github.com 2>&1 || true)
+            reply=$(ssh -T -i "$key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o BatchMode=yes git@github.com 2>&1 || true)
             if [[ $reply == *"successfully authenticated"* ]]; then
                 ok "GitHub says: ${reply%%!*}!"
                 ssh_status=connected
@@ -569,9 +656,20 @@ confirm "Build and switch to it now?" y || {
 }
 
 heading "Build"
+free_gb=$(df -BG --output=avail /nix 2>/dev/null | tail -1 | tr -dc '0-9')
+[[ -z $free_gb || $free_gb -ge 40 ]] || warn "Only ${free_gb} GB free on /nix; a full first build can run out of space."
 info "Building (the first build downloads a lot; this can take a while)"
 # Pass the flake features explicitly for fresh installs that have not enabled them globally.
-"${rebuild[@]}"
+if ! "${rebuild[@]}"; then
+    warn "The build failed; your current system is unchanged unless the error is about activation."
+    warn "Fix what the error above says, then run this again, or:"
+    die "sudo nixos-rebuild switch --flake $repo#$hostname"
+fi
+
+if $new_user && ! $assume_yes; then
+    info "Set a password for the new user '$username'"
+    sudo passwd "$username" || warn "No password set; run: sudo passwd $username"
+fi
 
 printf '\n  %s%s✓ Done.%s Next:\n\n' "$bold" "$green" "$reset"
 cat <<EOF

@@ -71,7 +71,7 @@ location as `repoPath`, and `config/` is linked into `~/.config` from there.
 ### 3. Run the installer
 
 ```bash
-nix-shell -p git pciutils --run ./install.sh
+nix-shell -p git --run ./install.sh
 ```
 
 It asks for each value, with sensible defaults already filled in (press Enter
@@ -110,8 +110,8 @@ Then it:
    `hardware-configuration.nix`;
 3. writes `hosts/<hostname>/settings.nix`, keeping your install's
    `stateVersion`;
-4. stages everything with `git add -A` (flakes ignore untracked files);
-5. optionally sets up GitHub over SSH: reuses or creates `~/.ssh/id_ed25519`,
+4. stages that folder with `git add` (flakes ignore untracked files);
+5. optionally sets up GitHub over SSH: reuses your key or creates `~/.ssh/github`,
    shows the public key to add at <https://github.com/settings/ssh/new>, and
    checks the connection;
 6. shows a summary and, once you confirm, runs
@@ -145,7 +145,7 @@ Pick Hyprland at the login screen. A few things to do once:
 
 - **Machine-only extras** (extra SSH keys, a second GitHub account, aliases)
   go in an optional `hosts/<hostname>/home.nix`, a Home Manager module that
-  only that machine imports. See `hosts/oneiros/home.nix`.
+  only that machine imports.
 - **Wallpapers** are read from `~/Pictures/wallpapers/<theme>/`, outside the
   repo. Add a folder per theme you use.
 - **Tmux plugins** come with the system (from Nix); there's nothing to install.
