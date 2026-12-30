@@ -26,32 +26,22 @@ Widget {
 
             WeatherIcon {}
 
+            // Each line shares its own width, so a long condition isn't cut short
+            // by the place name above it.
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
 
-                StyledText {
-                    text: root.service.tempC + "°"
-                    font.pixelSize: Palette.Theme.fontSizeDisplay
-                    font.weight: Font.Bold
-                }
-
-                StyledText {
-                    Layout.fillWidth: true
-                    text: root.service.conditionText
-                    color: Palette.Theme.textSecondary
-                    font.pixelSize: Palette.Theme.fontSizeSmall
-                    elide: Text.ElideRight
-                }
-            }
-
-            ColumnLayout {
-                Layout.alignment: Qt.AlignTop
-                spacing: 2
-
                 RowLayout {
-                    Layout.alignment: Qt.AlignRight
+                    Layout.fillWidth: true
                     spacing: 4
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: root.service.tempC + "°"
+                        font.pixelSize: Palette.Theme.fontSizeDisplay
+                        font.weight: Font.Bold
+                    }
 
                     // The last reading, because the weather can't be reached.
                     Icon {
@@ -71,12 +61,24 @@ Widget {
                     }
                 }
 
-                StyledText {
-                    Layout.alignment: Qt.AlignRight
-                    visible: root.service.highC !== ""
-                    text: "↑" + root.service.highC + "°  ↓" + root.service.lowC + "°"
-                    color: Palette.Theme.textSecondary
-                    font.pixelSize: Palette.Theme.fontSizeXs
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: root.service.conditionText
+                        color: Palette.Theme.textSecondary
+                        font.pixelSize: Palette.Theme.fontSizeSmall
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        visible: root.service.highC !== ""
+                        text: "↑" + root.service.highC + "° ↓" + root.service.lowC + "°"
+                        color: Palette.Theme.textSecondary
+                        font.pixelSize: Palette.Theme.fontSizeXs
+                    }
                 }
             }
         }
