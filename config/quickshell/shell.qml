@@ -3,15 +3,14 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "modules/bar"
-import "components/overlay"
+import "modules/lockscreen"
 import "modules/notification"
 import "modules/osd"
-import "modules/workspaces"
-import "modules/lockscreen"
-import "modules/idle"
-import "services"
-import "widgets"
+import "modules/overlay"
 import "modules/settings"
+import "modules/widgets"
+import "modules/workspaces"
+import "services"
 
 ShellRoot {
     id: root
@@ -24,14 +23,16 @@ ShellRoot {
     WidgetsService {
         id: widgetsService
     }
-    DesktopWidgetsLayer {
+    WidgetLayer {
         widgetsService: widgetsService
+        barLayout: barLayoutService
     }
-    CenterOverlay {
+    PanelOverlay {
         id: overlay
         notificationCenter: notificationCenter
         bar: barLoader.item
         idleService: idleService
+        levelsService: levelsService
         barLayout: barLayoutService
         settingsWindow: settingsWindow
         widgetsService: widgetsService
@@ -44,6 +45,7 @@ ShellRoot {
         id: settingsWindow
         shellSettings: shellSettings
         controlCenter: overlay.controlCenter
+        levelsService: levelsService
         widgetsService: widgetsService
         themeService: overlay.themes
         barLayout: barLayoutService
@@ -73,62 +75,13 @@ ShellRoot {
         property: "watchFiles"
         value: !lockScreen.isLocked
     }
+    LevelsService {
+        id: levelsService
+        osd: mainOsd
+    }
     IdleService {
         id: idleService
         lockScreen: lockScreen
-    }
-    IpcHandler {
-        target: "controlcenter"
-        function toggle(): void {
-            root.toggleControlCenter();
-        }
-        function open(): void {
-            root.openControlCenter();
-        }
-        function close(): void {
-            root.closeControlCenter();
-        }
-
-        function tab(name: string): void {
-            if (overlay.controlCenter)
-                overlay.controlCenter.openTab(name);
-        }
-
-        function wifi(): void {
-            root.openControlCenterDetail("wifi");
-        }
-        function bluetooth(): void {
-            root.openControlCenterDetail("bluetooth");
-        }
-    }
-    function openControlCenterDetail(mode) {
-        var c = overlay.controlCenter;
-        if (!c)
-            return;
-        c.openControlCenter();
-        c.detailMode = mode;
-    }
-    function openControlCenter() {
-        if (overlay.controlCenter)
-            overlay.controlCenter.openControlCenter();
-    }
-    function closeControlCenter() {
-        if (overlay.controlCenter)
-            overlay.controlCenter.closeControlCenter();
-    }
-    function toggleControlCenter() {
-        if (overlay.controlCenter)
-            overlay.controlCenter.toggleControlCenter();
-    }
-    IpcHandler {
-        target: "mediapanel"
-        function toggle(): void {
-            root.toggleMediaPanel();
-        }
-    }
-    function toggleMediaPanel() {
-        if (overlay.mediaPanel)
-            overlay.mediaPanel.toggleMediaPanel();
     }
     IpcHandler {
         target: "shell"
@@ -143,21 +96,15 @@ ShellRoot {
         active: barLayoutService.loaded
 
         sourceComponent: Bar {
-            osd: mainOsd
             barLayout: barLayoutService
             widgetService: widgetsService
             workspacesService: workspacesServiceInstance
             launcher: overlay.launcher
             controlCenter: overlay.controlCenter
             powerMenu: overlay.powerMenu
-            themePicker: overlay.themePicker
-            clipboard: overlay.clipboard
             mediaPanel: overlay.mediaPanel
             toolMenu: overlay.toolMenu
-            calendarPicker: overlay.calendarPicker
-            ensureControlCenter: function () {
-                return overlay.controlCenter;
-            }
+            toggleSettings: () => settingsWindow.shown ? settingsWindow.close() : settingsWindow.open()
         }
     }
 }
