@@ -1,8 +1,9 @@
 import Quickshell.Networking
 import QtQuick
+import "../../components/material"
 import "../../theme" as Palette
 
-Text {
+Icon {
     id: root
 
     readonly property var wifiDevice: {
@@ -47,8 +48,6 @@ Text {
         return "wifi_1_bar";
     }
     color: connected ? Palette.Theme.textPrimary : Palette.Theme.textMuted
-    font.family: Palette.Theme.fontIcons
-    font.weight: Palette.Theme.iconWeight
     font.pixelSize: Palette.Theme.iconSizeSmall
 
     Behavior on color {

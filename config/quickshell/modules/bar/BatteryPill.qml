@@ -33,7 +33,7 @@ Item {
             color: root.fillColor
 
             Behavior on width {
-                SpatialMotion {}
+                SpringMotion {}
             }
             Behavior on color {
                 ColorMotion {}
@@ -44,23 +44,20 @@ Item {
             anchors.centerIn: parent
             spacing: 0
 
-            Text {
+            Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.charging
                 text: "electric_bolt"
                 color: label.color
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
                 font.pixelSize: 10
             }
 
-            Text {
+            StyledText {
                 id: label
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.percent
 
                 color: root.level > 0.5 ? Palette.Theme.surfaceSolid : Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: 8
                 font.weight: Font.Bold
             }

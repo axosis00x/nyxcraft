@@ -2,8 +2,8 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
-import "../../theme" as Palette
 import "../../components/material"
+import "../../theme" as Palette
 
 Item {
     id: root
@@ -97,7 +97,7 @@ Item {
                     }
                 }
                 Behavior on scale {
-                    SpatialMotion {}
+                    SpringMotion {}
                 }
 
                 MouseArea {

@@ -4,8 +4,8 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import "../../theme" as Palette
 import "../../components/material"
+import "../../theme" as Palette
 
 GridLayout {
     id: root

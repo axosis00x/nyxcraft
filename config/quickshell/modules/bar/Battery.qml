@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
-import "../../theme" as Palette
 import "../../components/material"
+import "../../theme" as Palette
 
 Item {
     id: root
@@ -55,7 +55,7 @@ Item {
         id: row
         anchors.centerIn: parent
         columns: root.vertical ? 1 : 999
-        rowSpacing: 3
+        rowSpacing: 0
         columnSpacing: 5
 
         Text {
@@ -72,12 +72,12 @@ Item {
                 }
             }
         }
-        Text {
+        StyledText {
             visible: root.showPercent
-            text: root.percent + "%"
+            text: root.vertical ? root.percent : root.percent + "%"
+            font.pixelSize: root.vertical ? Palette.Theme.fontSizeXs : Palette.Theme.fontSizeBody
             color: root.iconColor
             font.family: Palette.Theme.fontMono
-            font.pixelSize: Palette.Theme.fontSizeBody
             Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
             Behavior on color {
                 ColorMotion {
