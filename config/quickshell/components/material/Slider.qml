@@ -13,7 +13,6 @@ Item {
     property int trackHeight: 16
     property color accent: Palette.Theme.accent
     property color trackColor: Palette.Theme.surfaceContainerHighest
-    property real mark: -1
     signal moved(real value)
 
     readonly property bool pressed: dragging
@@ -22,7 +21,7 @@ Item {
     property real settledValue: value
     Behavior on settledValue {
         enabled: !root.dragging
-        SpatialMotion {}
+        SpringMotion {}
     }
 
     readonly property real shown: Math.max(minimum, Math.min(1, dragging ? dragValue : settledValue))
@@ -32,6 +31,7 @@ Item {
     readonly property real handleWidth: interactive ? (dragging ? 2 : 4) : 0
     readonly property real handleSpan: handleWidth + handleGap * 2
     readonly property real innerRadius: 3
+    readonly property real endRadius: Math.min(trackHeight / 2, Palette.Theme.radiusSmall)
     readonly property real iconZone: icon !== "" ? trackHeight + 4 : 0
 
     implicitWidth: 200
@@ -45,9 +45,9 @@ Item {
         x: 0
         width: Math.max(0, root.handleX - root.handleSpan / 2)
         height: root.trackHeight
-        topLeftRadius: height / 2
-        bottomLeftRadius: height / 2
-        topRightRadius: root.interactive ? root.innerRadius : height / 2
+        topLeftRadius: root.endRadius
+        bottomLeftRadius: root.endRadius
+        topRightRadius: root.interactive ? root.innerRadius : root.endRadius
         bottomRightRadius: topRightRadius
         color: root.accent
         visible: width > 0.5
@@ -59,26 +59,15 @@ Item {
         x: root.handleX + root.handleSpan / 2
         width: Math.max(0, root.width - x)
         height: root.trackHeight
-        topRightRadius: height / 2
-        bottomRightRadius: height / 2
+        topRightRadius: root.endRadius
+        bottomRightRadius: root.endRadius
         topLeftRadius: root.interactive ? root.innerRadius : 0
         bottomLeftRadius: topLeftRadius
         color: root.trackColor
         visible: width > 0.5
-
-        Rectangle {
-            visible: root.interactive && parent.width > root.trackHeight
-            width: 4
-            height: 4
-            radius: 2
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.right: parent.right
-            anchors.rightMargin: (root.trackHeight - width) / 2
-            color: root.accent
-        }
     }
 
-    Text {
+    Icon {
         id: iconText
         visible: root.icon !== ""
         anchors.verticalCenter: parent.verticalCenter
@@ -86,8 +75,6 @@ Item {
         readonly property bool onActive: active.width >= root.iconZone - 1
         text: root.icon
         color: onActive ? Palette.Theme.accentText : Palette.Theme.textMuted
-        font.family: Palette.Theme.fontIcons
-        font.weight: Palette.Theme.iconWeight
         font.pixelSize: Math.min(Palette.Theme.iconSize, root.trackHeight - 4)
 
         Behavior on color {
@@ -106,7 +93,7 @@ Item {
         color: root.accent
 
         Behavior on width {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
             }
         }
@@ -126,21 +113,20 @@ Item {
         transformOrigin: Item.Bottom
 
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
         Behavior on scale {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
                 bouncy: true
             }
         }
 
-        Text {
+        StyledText {
             id: bubbleText
             anchors.centerIn: parent
             text: root.valueText !== "" ? root.valueText : Math.round(root.shown * 100) + "%"
             color: Palette.Theme.surfaceSolid
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeSmall
             font.weight: Font.DemiBold
         }
@@ -171,17 +157,5 @@ Item {
         }
         onReleased: root.dragging = false
         onCanceled: root.dragging = false
-    }
-
-    Rectangle {
-        visible: root.mark >= 0
-        readonly property real markX: root.iconZone + root.handleSpan / 2 + (root.width - root.iconZone - root.handleSpan) * root.mark
-        x: markX - width / 2
-        anchors.verticalCenter: parent.verticalCenter
-        width: 3
-        height: Math.max(6, root.trackHeight - 10)
-        radius: 1.5
-        color: Palette.Theme.textPrimary
-        opacity: 0.45
     }
 }
