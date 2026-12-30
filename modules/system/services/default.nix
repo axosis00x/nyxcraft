@@ -55,7 +55,10 @@ in
     };
 
     networking.firewall = {
-      enable = false;
+      enable = true;
+      # LocalSend receives files on this port.
+      allowedTCPPorts = lib.optional settings.features.apps 53317;
+      allowedUDPPorts = lib.optional settings.features.apps 53317;
     };
 
     services.fstrim.enable = true;
