@@ -29,7 +29,7 @@ Grid {
             scale: mouse.pressed ? 0.95 : 1
 
             Behavior on scale {
-                SpatialMotion {
+                SpringMotion {
                     fast: true
                 }
             }
@@ -40,7 +40,7 @@ Grid {
                 color: card.active ? Palette.Theme.accentTonal : Palette.Theme.surfaceContainer
 
                 Behavior on radius {
-                    SpatialMotion {}
+                    SpringMotion {}
                 }
                 Behavior on color {
                     ColorMotion {}
@@ -53,7 +53,7 @@ Grid {
                 }
             }
 
-            Text {
+            StyledText {
                 anchors.left: parent.left
                 anchors.right: check.left
                 anchors.top: parent.top
@@ -62,13 +62,12 @@ Grid {
                 anchors.topMargin: 12
                 text: card.modelData.charAt(0).toUpperCase() + card.modelData.slice(1).replace(/-/g, " ")
                 color: card.active ? Palette.Theme.accent : Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeSmall
                 font.weight: card.active ? Font.DemiBold : Font.Medium
                 elide: Text.ElideRight
             }
 
-            Text {
+            Icon {
                 id: check
                 anchors.right: parent.right
                 anchors.top: parent.top
@@ -77,8 +76,6 @@ Grid {
                 visible: card.active
                 text: "check"
                 color: Palette.Theme.accent
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
                 font.pixelSize: Palette.Theme.iconSizeSmall
             }
 

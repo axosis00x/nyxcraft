@@ -28,25 +28,20 @@ Item {
         anchors.leftMargin: Palette.Theme.spacingMedium
         spacing: Palette.Theme.spacingMedium
 
-        Text {
+        Icon {
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon
             color: root.hue
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
-            font.pixelSize: Palette.Theme.iconSize
 
             Behavior on color {
                 ColorMotion {}
             }
         }
 
-        Text {
+        StyledText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
             color: root.selected ? Palette.Theme.textPrimary : Palette.Theme.textSecondary
-            font.family: Palette.Theme.fontSans
-            font.pixelSize: Palette.Theme.fontSizeBody
             font.weight: root.selected ? Font.DemiBold : Font.Normal
         }
     }

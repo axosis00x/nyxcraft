@@ -27,29 +27,23 @@ ColumnLayout {
             anchors.rightMargin: Palette.Theme.spacingMedium
             spacing: Palette.Theme.spacingMedium
 
-            Text {
+            Icon {
                 text: "timer"
                 color: Palette.Theme.accent
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSize
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: "Keep these display settings? Reverting in " + root.service.secondsLeft + " s"
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
-                font.pixelSize: Palette.Theme.fontSizeBody
                 elide: Text.ElideRight
             }
 
-            ActionChip {
+            Chip {
                 label: "Revert"
                 onClicked: root.service.revert()
             }
 
-            ActionChip {
+            Chip {
                 label: "Keep"
                 active: true
                 onClicked: root.service.keep()
@@ -92,12 +86,10 @@ ColumnLayout {
                         radius: Math.min(height / 2, Palette.Theme.radiusLarge)
                         color: Palette.Theme.accentTonal
 
-                        Text {
+                        Icon {
                             anchors.centerIn: parent
                             text: card.builtIn ? "laptop" : "desktop_windows"
                             color: Palette.Theme.accent
-                            font.family: Palette.Theme.fontIcons
-                            font.weight: Palette.Theme.iconWeight
                             font.pixelSize: Palette.Theme.iconSizeLarge
                         }
                     }
@@ -106,31 +98,26 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
 
-                        Text {
+                        StyledText {
                             Layout.fillWidth: true
                             text: card.builtIn ? "Built-in display" : (card.modelData.make && card.modelData.model ? card.modelData.make + " " + card.modelData.model : card.modelData.name)
-                            color: Palette.Theme.textPrimary
-                            font.family: Palette.Theme.fontSans
-                            font.pixelSize: Palette.Theme.fontSizeBody
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        StyledText {
                             Layout.fillWidth: true
                             text: card.modelData.name + "  ·  " + card.modelData.width + "×" + card.modelData.height + " @ " + Math.round(card.modelData.refreshRate) + " Hz  ·  " + Math.round(card.modelData.scale * 100) + "%" + (card.mirroring ? "  ·  mirroring " + card.modelData.mirrorOf : "")
                             color: Palette.Theme.textMuted
-                            font.family: Palette.Theme.fontSans
                             font.pixelSize: Palette.Theme.fontSizeXs
                             elide: Text.ElideRight
                         }
                     }
                 }
 
-                Text {
+                StyledText {
                     text: "Resolution"
                     color: Palette.Theme.textSecondary
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeSmall
                 }
 
@@ -141,7 +128,7 @@ ColumnLayout {
                     Repeater {
                         model: card.modes
 
-                        delegate: ActionChip {
+                        delegate: Chip {
                             required property var modelData
 
                             label: modelData.res.replace("x", "×") + "  ·  " + Math.round(modelData.hz) + " Hz"
@@ -154,10 +141,9 @@ ColumnLayout {
                     }
                 }
 
-                Text {
+                StyledText {
                     text: "Scale"
                     color: Palette.Theme.textSecondary
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeSmall
                 }
 
@@ -168,7 +154,7 @@ ColumnLayout {
                     Repeater {
                         model: root.service.scalesFor(card.modelData)
 
-                        delegate: ActionChip {
+                        delegate: Chip {
                             required property real modelData
 
                             label: Math.round(modelData * 100) + "%"

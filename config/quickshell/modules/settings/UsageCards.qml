@@ -50,7 +50,7 @@ GridLayout {
                     return root.stats.disk;
                 if (isTemp)
                     return root.stats.temperatureFraction;
-                return root.panel.level(modelData.key);
+                return modelData.key === "cpu" ? root.stats.cpu : root.stats.memory;
             }
 
             readonly property color hue: ({
@@ -80,7 +80,7 @@ GridLayout {
 
             property real shownUsage: usage
             Behavior on shownUsage {
-                EffectMotion {
+                FadeMotion {
                     fast: false
                 }
             }
@@ -121,12 +121,10 @@ GridLayout {
                         }
                     }
 
-                    Text {
+                    Icon {
                         anchors.centerIn: parent
                         text: card.modelData.icon
                         color: card.tone
-                        font.family: Palette.Theme.fontIcons
-                        font.weight: Palette.Theme.iconWeight
                         font.pixelSize: Palette.Theme.iconSizeLarge
 
                         Behavior on color {
@@ -140,29 +138,25 @@ GridLayout {
                     Layout.alignment: Qt.AlignVCenter
                     spacing: 0
 
-                    Text {
+                    StyledText {
                         text: card.modelData.title
                         color: Palette.Theme.textMuted
-                        font.family: Palette.Theme.fontSans
                         font.pixelSize: Palette.Theme.fontSizeXs
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                         font.capitalization: Font.AllUppercase
                     }
 
-                    Text {
+                    StyledText {
                         text: card.figure
-                        color: Palette.Theme.textPrimary
-                        font.family: Palette.Theme.fontSans
                         font.pixelSize: Palette.Theme.fontSizeDisplay
                         font.weight: Font.DemiBold
                     }
 
-                    Text {
+                    StyledText {
                         Layout.fillWidth: true
                         text: card.detail
                         color: Palette.Theme.textSecondary
-                        font.family: Palette.Theme.fontSans
                         font.pixelSize: Palette.Theme.fontSizeXs
                         elide: Text.ElideRight
                     }

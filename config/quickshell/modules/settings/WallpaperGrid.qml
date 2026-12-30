@@ -40,12 +40,11 @@ Item {
         }
     }
 
-    Text {
+    StyledText {
         anchors.centerIn: parent
         visible: root.wallpapers.length === 0
         text: root.dir === "" ? "No active theme" : "No wallpapers in " + root.dir
         color: Palette.Theme.textMuted
-        font.family: Palette.Theme.fontSans
         font.pixelSize: Palette.Theme.fontSizeSmall
     }
 
@@ -70,7 +69,7 @@ Item {
                 scale: mouse.pressed ? 0.95 : 1
 
                 Behavior on scale {
-                    SpatialMotion {
+                    SpringMotion {
                         fast: true
                     }
                 }
@@ -82,7 +81,7 @@ Item {
                     color: Palette.Theme.surfaceContainer
 
                     Behavior on radius {
-                        SpatialMotion {}
+                        SpringMotion {}
                     }
 
                     Image {
@@ -110,7 +109,7 @@ Item {
                     border.color: Palette.Theme.accent
 
                     Behavior on border.width {
-                        EffectMotion {}
+                        FadeMotion {}
                     }
                 }
 
@@ -124,12 +123,10 @@ Item {
                     visible: thumb.active
                     color: Palette.Theme.accent
 
-                    Text {
+                    Icon {
                         anchors.centerIn: parent
                         text: "check"
                         color: Palette.Theme.accentText
-                        font.family: Palette.Theme.fontIcons
-                        font.weight: Palette.Theme.iconWeight
                         font.pixelSize: 16
                     }
                 }
