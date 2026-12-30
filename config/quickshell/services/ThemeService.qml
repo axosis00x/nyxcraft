@@ -71,7 +71,7 @@ Item {
     }
 
     function readSwatches() {
-        swatchRead.exec(["bash", Quickshell.env("HOME") + "/.config/quickshell/scripts/theme-swatches.sh"]);
+        swatchRead.exec(["bash", Quickshell.env("HOME") + "/.config/quickshell/scripts/swatches.sh"]);
     }
 
     function apply(themeName, wallpaperPath) {
@@ -92,7 +92,7 @@ Item {
 
     function readPalette(themeName) {
         if (themeName !== "")
-            paletteRead.exec([Quickshell.env("HOME") + "/.config/quickshell/scripts/build-theme.sh", "rows", themeName]);
+            paletteRead.exec([Quickshell.env("HOME") + "/.config/quickshell/scripts/colors.sh", "rows", themeName]);
     }
 
     Process {

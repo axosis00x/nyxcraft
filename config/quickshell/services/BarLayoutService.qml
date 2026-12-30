@@ -36,7 +36,7 @@ Item {
         state.vertical = value;
         stateFile.writeAdapter();
 
-        applyOrientation.exec([Quickshell.env("HOME") + "/.config/quickshell/scripts/bar-style.sh", value ? "vertical" : "horizontal"]);
+        applyOrientation.exec([Quickshell.env("HOME") + "/.config/quickshell/scripts/bar.sh", value ? "vertical" : "horizontal"]);
     }
 
     Process {

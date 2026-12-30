@@ -3,117 +3,131 @@ import Quickshell.Io
 import QtQuick
 import "../theme" as Palette
 
+// User preferences. To add one: add it to `schema`, give Theme a property of
+// the same name, and add a row to modules/settings/pages.js.
 Item {
     id: root
     visible: false
 
-    readonly property var defaults: ({
-            roundness: 1.0,
-            controlCenterWidth: 480,
-            dockIconScale: 1.0,
-            dockAutoHide: true,
-            showGlyph: true,
-            clockScale: 1.0,
-            weatherScale: 1.0,
-            cavaScale: 1.0,
-            clockSeconds: false,
-            clock24h: false
+    // def: default; min/max: range; show/unit: how a number is displayed
+    // (value * show, then unit); step: rounding; options: allowed strings.
+    readonly property var schema: ({
+            roundness: { def: 1, min: 0, max: 1.5, show: 13, unit: " px" },
+            motionScale: { def: 1, min: 0, max: 1.6, show: 100, unit: "%", step: 0.05 },
+            bounce: { def: 1, min: 0, max: 2, show: 100, unit: "%", step: 0.05 },
+            fontScale: { def: 1, min: 0.9, max: 1.15, show: 100, unit: "%", step: 0.01 },
+            panelOpacity: { def: 1, min: 0.55, max: 1, show: 100, unit: "%", step: 0.01 },
+            accentName: { def: "theme", options: ["theme", "blue", "aqua", "green", "yellow", "orange", "purple"] },
+            controlCenterWidth: { def: 480, min: 420, max: 560, show: 1, unit: " px", step: 2 },
+            dashStart: { def: "last", options: ["overview", "controls", "last"] },
+            dashCalendar: { def: true },
+            dashStats: { def: true },
+            dashMedia: { def: true },
+            showGlyph: { def: true },
+            dockIconScale: { def: 1, min: 0.8, max: 1.3, show: 28, unit: " px" },
+            dockAutoHide: { def: true },
+            dockOpacity: { def: 1, min: 0, max: 1, show: 100, unit: "%", step: 0.01 },
+            dockBlur: { def: true },
+            clockScale: { def: 1, min: 0.8, max: 1.4, show: 248, unit: " px" },
+            weatherScale: { def: 1, min: 0.8, max: 1.4, show: 248, unit: " px" },
+            cavaScale: { def: 1, min: 0.8, max: 1.4, show: 320, unit: " px" },
+            clockSeconds: { def: false },
+            clock24h: { def: false },
+            widgetOpacity: { def: 0.85, min: 0, max: 1, show: 100, unit: "%", step: 0.01 },
+            widgetGap: { def: 16, min: 0, max: 48, show: 1, unit: " px", step: 1 },
+            widgetSnap: { def: true },
+            widgetsLocked: { def: false },
+            toastSeconds: { def: 2.5, min: 1, max: 10, show: 1, unit: " s", step: 0.5 },
+            osdSeconds: { def: 1.1, min: 0.5, max: 4, show: 1, unit: " s", step: 0.1 }
         })
 
-    readonly property var ranges: ({
-            roundness: [0, 1.5],
-            controlCenterWidth: [420, 560],
-            dockIconScale: [0.8, 1.3],
-            clockScale: [0.8, 1.4],
-            weatherScale: [0.8, 1.4],
-            cavaScale: [0.8, 1.4]
-        })
+    property var values: ({})
+
+    function has(key) {
+        return key in schema;
+    }
 
     function clean(key, value) {
-        var fallback = defaults[key];
-        if (typeof fallback === "boolean")
-            return value === true || value === false ? value : fallback;
-        var n = Number(value);
-        if (value === undefined || value === null || !isFinite(n))
-            return fallback;
-        var r = ranges[key];
-        n = Math.max(r[0], Math.min(r[1], n));
-
-        return key === "controlCenterWidth" ? Math.round(n / 2) * 2 : n;
+        var rule = schema[key];
+        if (typeof rule.def === "boolean")
+            return typeof value === "boolean" ? value : rule.def;
+        if (rule.options)
+            return rule.options.indexOf(value) !== -1 ? value : rule.def;
+        if (typeof value !== "number" || !isFinite(value))
+            return rule.def;
+        var n = Math.max(rule.min, Math.min(rule.max, value));
+        return rule.step ? Number((Math.round(n / rule.step) * rule.step).toFixed(4)) : n;
     }
 
     function get(key) {
-        return clean(key, store[key]);
+        return clean(key, values[key]);
     }
 
     function set(key, value) {
-        if (!(key in defaults))
+        if (!has(key))
             return;
-        store[key] = clean(key, value);
-        apply();
+        var next = Object.assign({}, values);
+        next[key] = clean(key, value);
+        values = next;
+        saveTimer.restart();
+    }
 
-        if (key === "showGlyph")
-            saveNow();
-        else
-            saveTimer.restart();
+    function restore(saved) {
+        values = saved;
+        saveTimer.restart();
     }
 
     function reset() {
-        for (var key in defaults)
-            store[key] = defaults[key];
-        apply();
-        saveNow();
+        restore({});
     }
 
-    function saveNow() {
-        saveTimer.stop();
-        settingsFile.writeAdapter();
+    // Sliders: position (0..1) of a value in its range, and back.
+    function fraction(key, value) {
+        var rule = schema[key];
+        return (value - rule.min) / (rule.max - rule.min);
     }
 
-    function apply() {
-        Palette.Theme.roundness = get("roundness");
-        Palette.Theme.controlCenterWidth = get("controlCenterWidth");
-        Palette.Theme.dockIconScale = get("dockIconScale");
-        Palette.Theme.dockAutoHide = get("dockAutoHide");
-        Palette.Theme.showGlyph = get("showGlyph");
-        Palette.Theme.clockScale = get("clockScale");
-        Palette.Theme.weatherScale = get("weatherScale");
-        Palette.Theme.cavaScale = get("cavaScale");
-        Palette.Theme.clockSeconds = get("clockSeconds");
-        Palette.Theme.clock24h = get("clock24h");
+    function fromFraction(key, f) {
+        var rule = schema[key];
+        return rule.min + f * (rule.max - rule.min);
+    }
+
+    function display(key) {
+        var rule = schema[key];
+        return Number((get(key) * rule.show).toFixed(rule.step && rule.step * rule.show < 1 ? 1 : 0)) + rule.unit;
+    }
+
+    onValuesChanged: {
+        for (var key in schema) {
+            var value = get(key);
+            if (Palette.Theme[key] !== value)
+                Palette.Theme[key] = value;
+        }
     }
 
     Timer {
         id: saveTimer
         interval: 400
-        onTriggered: settingsFile.writeAdapter()
+        onTriggered: file.setText(JSON.stringify(root.values, null, 4) + "\n")
+    }
+
+    // Don't lose a change made just before a reload or exit.
+    Component.onDestruction: {
+        if (saveTimer.running)
+            file.setText(JSON.stringify(values, null, 4) + "\n");
     }
 
     FileView {
-        id: settingsFile
+        id: file
         path: Quickshell.cachePath("shell-settings.json")
-        watchChanges: false
-
         blockLoading: true
-        onLoaded: root.apply()
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
-                writeAdapter();
-            root.apply();
-        }
-
-        JsonAdapter {
-            id: store
-            property var roundness: 1.0
-            property var controlCenterWidth: 480
-            property var dockIconScale: 1.0
-            property var dockAutoHide: true
-            property var showGlyph: true
-            property var clockScale: 1.0
-            property var weatherScale: 1.0
-            property var cavaScale: 1.0
-            property var clockSeconds: false
-            property var clock24h: false
+        printErrors: false
+        onLoaded: {
+            try {
+                root.values = JSON.parse(text());
+            } catch (e) {
+                console.warn("shell-settings.json is not valid JSON, using defaults:", e);
+            }
         }
     }
 }
