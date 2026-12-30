@@ -24,6 +24,7 @@ in
       file
       unzip
       gh
+      openssl
     ];
   };
 }
