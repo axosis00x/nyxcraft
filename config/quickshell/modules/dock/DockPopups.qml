@@ -1,6 +1,6 @@
 import QtQuick
-import "../../theme" as Palette
 import "../../components/material"
+import "../../theme" as Palette
 
 Item {
     id: root
@@ -27,12 +27,11 @@ Item {
         implicitHeight: 30
         color: "transparent"
 
-        Text {
+        StyledText {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
             anchors.leftMargin: 10
             text: row.label
-            color: Palette.Theme.textPrimary
             font.family: Palette.Theme.fontMono
             font.pixelSize: Palette.Theme.fontSizeXs
         }
@@ -61,11 +60,10 @@ Item {
         border.width: 1
         border.color: Palette.Theme.outlineVariant
 
-        Text {
+        StyledText {
             id: tipText
             anchors.centerIn: parent
             text: root.dock.hoverItem ? root.dock.hoverItem.name : ""
-            color: Palette.Theme.textPrimary
             font.family: Palette.Theme.fontMono
             font.pixelSize: Palette.Theme.fontSizeXs
         }
@@ -111,7 +109,7 @@ Item {
             anchors.margins: 8
             spacing: 2
 
-            Text {
+            StyledText {
                 width: parent.width
                 leftPadding: 10
                 bottomPadding: 4

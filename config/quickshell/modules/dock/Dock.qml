@@ -6,8 +6,9 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
-import "../../theme" as Palette
 import "../../components/material"
+import "../../services"
+import "../../theme" as Palette
 
 Item {
     id: root
@@ -93,10 +94,7 @@ Item {
     }
 
     function iconFor(entry, fallback) {
-        var path = entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "";
-        if (!path && fallback)
-            path = Quickshell.iconPath(fallback, true);
-        return path || Quickshell.iconPath("application-x-executable", true);
+        return (entry && Icons.path(entry.icon)) || Icons.path(fallback, "application-x-executable");
     }
 
     function makeItem(entry, windows, pinned, fallbackKey) {
@@ -350,15 +348,15 @@ Item {
 
                     Behavior on x {
                         enabled: !cell.dragging
-                        SpatialMotion {
+                        SpringMotion {
                             fast: true
                         }
                     }
                     Behavior on scale {
-                        SpatialMotion {}
+                        SpringMotion {}
                     }
                     Behavior on opacity {
-                        EffectMotion {}
+                        FadeMotion {}
                     }
 
                     Item {
@@ -370,7 +368,7 @@ Item {
 
                         property real size: cell.dragging ? Math.round(32 * Palette.Theme.dockIconScale) : (zoomed ? hoverSize : restSize)
                         Behavior on size {
-                            SpatialMotion {
+                            SpringMotion {
                                 fast: true
                             }
                         }
@@ -392,7 +390,7 @@ Item {
                             scale: iconBox.size / iconBox.restSize
                             opacity: iconBox.zoomed ? 0 : 1
                             Behavior on opacity {
-                                EffectMotion {}
+                                FadeMotion {}
                             }
                         }
 
@@ -407,7 +405,7 @@ Item {
                             opacity: iconBox.zoomed ? 1 : 0
                             visible: opacity > 0.01
                             Behavior on opacity {
-                                EffectMotion {}
+                                FadeMotion {}
                             }
                         }
                     }
@@ -422,7 +420,7 @@ Item {
                         color: cell.focused ? Palette.Theme.accent : Palette.Theme.textMuted
 
                         Behavior on width {
-                            SpatialMotion {
+                            SpringMotion {
                                 fast: true
                             }
                         }
