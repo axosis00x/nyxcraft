@@ -6,26 +6,23 @@ Item {
     id: root
     visible: false
 
+    // What /widgets in the launcher lists. The dock is also switched here, but
+    // from the settings.
     readonly property var widgets: [
         {
             id: "clock",
             label: "Clock Widget",
-            icon: ""
+            icon: "schedule"
         },
         {
             id: "weather",
             label: "Weather Widget",
-            icon: ""
+            icon: "partly_cloudy_day"
         },
         {
             id: "cava",
             label: "Audio Wave Widget",
             icon: "graphic_eq"
-        },
-        {
-            id: "dock",
-            label: "Dock",
-            icon: ""
         },
         {
             id: "bongo",
@@ -54,105 +51,42 @@ Item {
         stateFile.writeAdapter();
     }
 
+    readonly property var placeable: ["clock", "weather", "cava"]
+
     function isEnabled(widgetId) {
-        switch (widgetId) {
-        case "clock":
-            return state.clockEnabled;
-        case "weather":
-            return state.weatherEnabled;
-        case "cava":
-            return state.cavaEnabled;
-        case "dock":
-            return state.dockEnabled;
-        case "bongo":
-            return state.bongoEnabled !== false;
-        default:
-            return false;
-        }
+        return state[widgetId + "Enabled"] === true;
     }
 
     function toggle(widgetId) {
-        switch (widgetId) {
-        case "clock":
-            state.clockEnabled = !state.clockEnabled;
-            break;
-        case "weather":
-            state.weatherEnabled = !state.weatherEnabled;
-            break;
-        case "cava":
-            state.cavaEnabled = !state.cavaEnabled;
-            break;
-        case "dock":
-            state.dockEnabled = !state.dockEnabled;
-            break;
-        case "bongo":
-            state.bongoEnabled = !isEnabled("bongo");
-            break;
+        state[widgetId + "Enabled"] = !isEnabled(widgetId);
+        stateFile.writeAdapter();
+    }
+
+    // The saved position, or null while the widget sits at its default spot.
+    function position(widgetId) {
+        var x = state[widgetId + "X"], y = state[widgetId + "Y"];
+        return x >= 0 && y >= 0 ? Qt.point(x, y) : null;
+    }
+
+    function setPositions(positions) {
+        for (var id in positions) {
+            state[id + "X"] = positions[id].x;
+            state[id + "Y"] = positions[id].y;
         }
         stateFile.writeAdapter();
     }
 
-    function hasPosition(widgetId) {
-        switch (widgetId) {
-        case "clock":
-            return state.clockX >= 0 && state.clockY >= 0;
-        case "weather":
-            return state.weatherX >= 0 && state.weatherY >= 0;
-        case "cava":
-            return state.cavaX >= 0 && state.cavaY >= 0;
-        default:
-            return false;
-        }
-    }
-
-    function positionX(widgetId) {
-        switch (widgetId) {
-        case "clock":
-            return state.clockX;
-        case "weather":
-            return state.weatherX;
-        case "cava":
-            return state.cavaX;
-        default:
-            return 0;
-        }
-    }
-
-    function positionY(widgetId) {
-        switch (widgetId) {
-        case "clock":
-            return state.clockY;
-        case "weather":
-            return state.weatherY;
-        case "cava":
-            return state.cavaY;
-        default:
-            return 0;
-        }
-    }
-
-    function setPosition(widgetId, x, y) {
-        switch (widgetId) {
-        case "clock":
-            state.clockX = x;
-            state.clockY = y;
-            break;
-        case "weather":
-            state.weatherX = x;
-            state.weatherY = y;
-            break;
-        case "cava":
-            state.cavaX = x;
-            state.cavaY = y;
-            break;
-        }
-        stateFile.writeAdapter();
+    function resetPositions() {
+        var out = {};
+        placeable.forEach(id => out[id] = Qt.point(-1, -1));
+        setPositions(out);
     }
 
     FileView {
         id: stateFile
         path: Quickshell.cachePath("desktop-widgets.json")
         watchChanges: false
+        printErrors: false
         blockLoading: true
 
         JsonAdapter {
