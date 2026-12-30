@@ -2,26 +2,13 @@ import QtQuick
 import "../../components/material"
 import "../../theme" as Palette
 
-Flickable {
+ScrollArea {
     id: root
 
     required property var panel
     property var sections: []
 
-    contentWidth: width
-
     contentHeight: column.implicitHeight + 80
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
-
-    WheelHandler {
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: event => {
-            var delta = event.pixelDelta.y !== 0 ? event.pixelDelta.y * 1.35 : event.angleDelta.y / 120 * 56;
-            root.contentY = Math.max(0, Math.min(root.contentY - delta, root.contentHeight - root.height));
-            event.accepted = true;
-        }
-    }
 
     Column {
         id: column
@@ -42,12 +29,11 @@ Flickable {
                 width: column.width
                 spacing: Palette.Theme.spacingSmall
 
-                Text {
+                StyledText {
                     visible: text !== ""
                     leftPadding: 4
                     text: section.modelData.title || ""
                     color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeXs
                     font.weight: Font.DemiBold
                     font.letterSpacing: 0.8
@@ -68,7 +54,7 @@ Flickable {
                         Repeater {
                             model: section.tiles || section.gallery ? [] : section.modelData.rows
 
-                            delegate: SettingsEntry {
+                            delegate: PageRow {
                                 required property var modelData
                                 required property int index
 
@@ -93,7 +79,7 @@ Flickable {
                     Repeater {
                         model: section.tiles ? section.modelData.rows : []
 
-                        delegate: SettingsTileEntry {
+                        delegate: PageTile {
                             required property var modelData
 
                             width: (tileFlow.width - tileFlow.spacing * (tileFlow.columns - 1)) / tileFlow.columns
@@ -121,28 +107,28 @@ Flickable {
 
     Component {
         id: themeGrid
-        SettingsThemeGrid {
+        ThemeGrid {
             service: root.panel.themeService
         }
     }
 
     Component {
         id: displayCards
-        SettingsDisplays {
+        DisplayEditor {
             service: root.panel.displayService
         }
     }
 
     Component {
         id: usageCards
-        SettingsUsageCards {
+        UsageCards {
             panel: root.panel
         }
     }
 
     Component {
         id: wallpaperGrid
-        SettingsWallpaperGrid {
+        WallpaperGrid {
             service: root.panel.themeService
         }
     }
