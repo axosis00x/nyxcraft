@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - 2026-12-30
+## [0.0.2] - 2026-12-30
 
 ### Features
 
@@ -90,12 +90,9 @@
 
 - **themes:** remove blur from transparent (9a96fdc)
 
-### Documentation
-
-- update CLAUDE.md for the new layout (32009ab)
-
 ### Chores
 
+- stop tracking CLAUDE.md (6032342)
 - **hypr:** trim animation comments (45a4c24)
 - drop leftover ly settings (6f4d721)
 - update name in license to username (3ed917f)
