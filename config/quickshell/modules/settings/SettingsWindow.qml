@@ -818,7 +818,7 @@ FloatingWindow {
 
                                 StyledText {
                                     anchors.centerIn: parent
-                                    visible: pageView.modelData === "search" && parent.sections.length === 0
+                                    visible: pageView.modelData === "search" && root.sectionsFor("search").length === 0
                                     text: "No settings match “" + root.query + "”"
                                     color: Palette.Theme.textMuted
                                 }
