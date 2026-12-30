@@ -1,5 +1,6 @@
 .env
 CLAUDE.md
+nyxcraft.md
 config/hypr/displays.lua.revert
 # Per-machine state written at runtime (bar edge, Display settings).
 /config/hypr/barorientation.lua
@@ -10,6 +11,7 @@ config/hypr/displays.lua
 config/hypr/theme.lua
 config/luciole/colors.toml
 config/kitty/theme.conf
+config/zed/themes
 config/tmux/theme.conf
 config/nvim/theme_name.txt
 config/cava/themes/current

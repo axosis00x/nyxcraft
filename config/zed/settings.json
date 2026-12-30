@@ -51,6 +51,12 @@
     "dark": "Material Icon Theme",
   },
   "agent_servers": {
+    "claude-acp": {
+      "default_config_options": {
+        "model": "default"
+      },
+      "type": "registry"
+    },
     "github-copilot-cli": {
       "default_config_options": {
         "mode": "https://agentclientprotocol.com/protocol/session-modes#autopilot",
@@ -69,9 +75,9 @@
   "ui_font_size": 16,
   "buffer_font_size": 16.0,
   "theme": {
-    "mode": "dark",
-    "light": "One Dark Pro Max",
-    "dark": "One Dark Pro Max",
+    "mode": "system",
+    "light": "Nyxcraft",
+    "dark": "Nyxcraft"
   },
   "lsp_document_colors": "background",
   "languages": {
