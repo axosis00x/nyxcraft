@@ -4,18 +4,20 @@ import QtQuick
 import "../theme" as Palette
 
 // User preferences. To add one: add it to `schema`, give Theme a property of
-// the same name, and add a row to modules/settings/pages.js.
+// the same name, and add a row to lib/settings-pages.js.
 Item {
     id: root
     visible: false
 
     // def: default; min/max: range; show/unit: how a number is displayed
-    // (value * show, then unit); step: rounding; options: allowed strings.
+    // (value * show, then unit); step: rounding; options: allowed strings;
+    // text: any string.
     readonly property var schema: ({
             roundness: { def: 1, min: 0, max: 1.5, show: 13, unit: " px" },
             motionScale: { def: 1, min: 0, max: 1.6, show: 100, unit: "%", step: 0.05 },
             bounce: { def: 1, min: 0, max: 2, show: 100, unit: "%", step: 0.05 },
             fontScale: { def: 1, min: 0.9, max: 1.15, show: 100, unit: "%", step: 0.01 },
+            fontFamily: { def: "", text: true },
             panelOpacity: { def: 1, min: 0.55, max: 1, show: 100, unit: "%", step: 0.01 },
             accentName: { def: "theme", options: ["theme", "blue", "aqua", "green", "yellow", "orange", "purple"] },
             controlCenterWidth: { def: 480, min: 420, max: 560, show: 1, unit: " px", step: 2 },
@@ -51,6 +53,8 @@ Item {
         var rule = schema[key];
         if (typeof rule.def === "boolean")
             return typeof value === "boolean" ? value : rule.def;
+        if (rule.text)
+            return typeof value === "string" ? value : rule.def;
         if (rule.options)
             return rule.options.indexOf(value) !== -1 ? value : rule.def;
         if (typeof value !== "number" || !isFinite(value))

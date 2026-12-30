@@ -24,7 +24,7 @@ ScrollArea {
 
                 required property var modelData
                 readonly property bool tiles: modelData.layout === "tiles"
-                readonly property bool gallery: ["themes", "wallpapers", "usage", "displays"].indexOf(modelData.layout) !== -1
+                readonly property bool gallery: ["themes", "wallpapers", "fonts", "usage", "displays"].indexOf(modelData.layout) !== -1
 
                 width: column.width
                 spacing: Palette.Theme.spacingSmall
@@ -97,6 +97,7 @@ ScrollArea {
                     sourceComponent: ({
                             themes: themeGrid,
                             wallpapers: wallpaperGrid,
+                            fonts: fontPicker,
                             usage: usageCards,
                             displays: displayCards
                         })[section.modelData.layout]
@@ -109,6 +110,13 @@ ScrollArea {
         id: themeGrid
         ThemeGrid {
             service: root.panel.themeService
+        }
+    }
+
+    Component {
+        id: fontPicker
+        FontPicker {
+            panel: root.panel
         }
     }
 

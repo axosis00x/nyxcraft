@@ -56,6 +56,12 @@ var pages = {
     ],
     appearance: [
         {
+            title: "Font", layout: "fonts",
+            rows: [
+                { kind: "nav", key: "fontFamily", page: "appearance", icon: "font_download", title: "Font", subtitle: "The font of the bar, panels and widgets" }
+            ]
+        },
+        {
             title: "Style",
             rows: [
                 { kind: "swatches", key: "accentName", title: "Accent color" },

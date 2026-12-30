@@ -153,7 +153,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             text: Qt.formatDateTime(clock.date, "hh:mm")
             color: Palette.Theme.textPrimary
-            font.family: "SF Pro Display"
+            font.family: Palette.Theme.fontDisplay
 
             font.pixelSize: root.depth ? 220 : 168
             font.weight: Font.DemiBold

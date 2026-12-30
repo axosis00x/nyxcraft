@@ -47,8 +47,10 @@ QtObject {
     property var orange: "#fe8019"
 
     readonly property real surfaceTintOpacity: 0.015
-    readonly property string fontSans: "SF Pro Rounded"
-    readonly property string fontMono: "SF Pro Text"
+    readonly property string defaultSans: "SF Pro Rounded"
+    readonly property string fontSans: fontFamily || defaultSans
+    readonly property string fontMono: fontFamily || "SF Pro Text"
+    readonly property string fontDisplay: fontFamily || "SF Pro Display"
     readonly property string fontIcons: "Material Symbols Rounded"
 
     readonly property int iconWeight: Font.Medium
@@ -59,6 +61,7 @@ QtObject {
     property real motionScale: 1
     property real bounce: 1
     property real fontScale: 1
+    property string fontFamily: ""
     property real panelOpacity: 1
     property string accentName: "theme"
     property int controlCenterWidth: 480
