@@ -5,31 +5,20 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
-import "../../theme" as Palette
 import "../../components/material"
+import "../../theme" as Palette
 
-Item {
+PopupPanel {
     id: root
 
-    visible: false
-
-    readonly property bool closing: closeTimer.running
-    focus: visible
-
-    property real maxWidth: 4000
-    property real maxHeight: 4000
-    property var launcher: null
-    property var controlCenter: null
-    property var powerMenu: null
-    property var themeService: null
+    required property var themeService
 
     property string wallpapersRoot: Quickshell.env("HOME") + "/Pictures/wallpapers"
-    property string activeTheme: ""
-    property string wallpaperDir: activeTheme === "" ? "" : wallpapersRoot + "/" + activeTheme
+    readonly property string wallpaperDir: wallpapersRoot + "/" + themeService.activeTheme
 
     property var wallpapers: []
     property var filteredWallpapers: []
-    property string currentWallpaper: ""
+    readonly property string currentWallpaper: themeService.currentWallpaper
 
     property real s: 1.0
 
@@ -43,63 +32,33 @@ Item {
     implicitWidth: Math.min(maxWidth - 32, Math.round(860 * root.s))
     implicitHeight: Math.round(170 * root.s)
 
-    signal aboutToOpen
-    signal aboutToClose
-
-    Timer {
-        id: closeTimer
-        interval: 180
-        onTriggered: root.visible = false
-    }
-
-    function open() {
-        if (launcher && launcher.visible)
-            launcher.closeLauncher();
-        if (controlCenter && controlCenter.visible)
-            controlCenter.closeControlCenter();
-        if (powerMenu && powerMenu.visible)
-            powerMenu.closePowerMenu();
-        closeTimer.stop();
-        aboutToOpen();
-        visible = true;
+    onOpened: {
         hintShown = false;
         hintDwell.restart();
-        refresh();
+        themeService.refresh();
+        readWallpapers();
         forceActiveFocus();
     }
 
-    function close(immediate) {
-        if (!visible)
-            return;
-        if (!closing)
-            aboutToClose();
-        if (immediate) {
-            closeTimer.stop();
-            visible = false;
-            return;
+    IpcHandler {
+        target: "wallpicker"
+        function toggle(): void {
+            root.toggle();
         }
-        if (!closing)
-            closeTimer.start();
-    }
-
-    function show() {
-        open();
-    }
-
-    function hide() {
-        close();
-    }
-
-    function toggle() {
-        if (visible && !closing)
-            close();
-        else
-            open();
+        function open(): void {
+            root.open();
+        }
+        function close(): void {
+            root.close();
+        }
+        function cycle(): void {
+            root.cycle();
+        }
     }
 
     function cycle() {
         cyclePending = true;
-        activeThemeProcess.running = true;
+        readWallpapers();
     }
 
     property var shuffleBag: []
@@ -121,7 +80,7 @@ Item {
         }
         var next = bag.pop();
         shuffleBag = bag;
-        setWallpaper(next);
+        themeService.setWallpaper(next);
     }
 
     function move(delta) {
@@ -139,19 +98,15 @@ Item {
     function activate(shouldClose = false) {
         if (focusIndex < 0 || focusIndex >= filteredWallpapers.length)
             return;
-        setWallpaper(filteredWallpapers[focusIndex]);
+        themeService.setWallpaper(filteredWallpapers[focusIndex]);
         if (shouldClose)
             root.close();
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            hintShown = false;
-            hintDwell.restart();
-            forceActiveFocus();
-        }
-    }
-
+    onWallpaperDirChanged: if (visible)
+        readWallpapers()
+    onCurrentWallpaperChanged: if (visible)
+        centerOnCurrent()
     onFocusIndexChanged: {
         hintShown = false;
         hintDwell.restart();
@@ -177,28 +132,8 @@ Item {
         }
     }
 
-    IpcHandler {
-        target: "wallpicker"
-
-        function toggle(): void {
-            root.toggle();
-        }
-        function open(): void {
-            root.open();
-        }
-        function close(): void {
-            root.close();
-        }
-        function cycle(): void {
-            root.cycle();
-        }
-    }
-
     Process {
         id: listProcess
-
-        command: ["find", root.wallpaperDir, "-maxdepth", "1", "-type", "f", "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.webp", "-o", "-iname", "*.gif", ")"]
-
         stdout: StdioCollector {
             onStreamFinished: {
                 let files = text.trim().length > 0 ? text.trim().split("\n") : [];
@@ -213,26 +148,9 @@ Item {
         }
     }
 
-    Process {
-        id: activeThemeProcess
-        command: ["sh", "-c", "grep -o 'themes/[^/]*/hyprland.lua' \"$HOME/.config/hypr/theme.lua\" | head -n 1 | cut -d/ -f2"]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.activeTheme = text.trim();
-                if (root.activeTheme === "") {
-                    root.wallpapers = [];
-                    root.applyFilter();
-                    return;
-                }
-                listProcess.running = true;
-            }
-        }
-    }
-
-    function refresh() {
-        activeThemeProcess.running = true;
-        refreshCurrent();
+    // Starts over if a listing is still running, e.g. of the previous theme.
+    function readWallpapers() {
+        listProcess.exec(["find", wallpaperDir, "-maxdepth", "1", "-type", "f", "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.webp", "-o", "-iname", "*.gif", ")"]);
     }
 
     function applyFilter() {
@@ -240,58 +158,27 @@ Item {
         centerOnCurrent();
     }
 
-    Process {
-        id: currentWallpaperProcess
-        command: ["sh", "-c", "find ~/.cache/awww -type f 2>/dev/null | head -1 | xargs cat 2>/dev/null | tr '\\0' '\\n' | grep '^/' | tail -1"]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var path = text.trim();
-                if (path.length > 0) {
-                    root.currentWallpaper = path;
-                    root.centerOnCurrent();
-                }
-            }
+    Keys.onPressed: event => {
+        event.accepted = true;
+        switch (event.key) {
+        case Qt.Key_Left:
+        case Qt.Key_Up:
+            root.move(-1);
+            break;
+        case Qt.Key_Right:
+        case Qt.Key_Down:
+            root.move(1);
+            break;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            root.activate(true);
+            break;
+        case Qt.Key_Escape:
+            root.close();
+            break;
+        default:
+            event.accepted = false;
         }
-    }
-
-    function setWallpaper(path) {
-        root.currentWallpaper = path;
-        if (root.themeService)
-            root.themeService.setWallpaper(path);
-    }
-
-    function refreshCurrent() {
-        currentWallpaperProcess.running = true;
-    }
-
-    Keys.onLeftPressed: event => {
-        root.move(-1);
-        event.accepted = true;
-    }
-    Keys.onRightPressed: event => {
-        root.move(1);
-        event.accepted = true;
-    }
-    Keys.onUpPressed: event => {
-        root.move(-1);
-        event.accepted = true;
-    }
-    Keys.onDownPressed: event => {
-        root.move(1);
-        event.accepted = true;
-    }
-    Keys.onReturnPressed: event => {
-        root.activate(true);
-        event.accepted = true;
-    }
-    Keys.onEnterPressed: event => {
-        root.activate(true);
-        event.accepted = true;
-    }
-    Keys.onEscapePressed: event => {
-        root.close();
-        event.accepted = true;
     }
 
     Item {
@@ -322,38 +209,7 @@ Item {
         }
 
         Item {
-            id: keyHandler
             anchors.fill: parent
-            focus: root.visible
-
-            Keys.onLeftPressed: event => {
-                root.move(-1);
-                event.accepted = true;
-            }
-            Keys.onRightPressed: event => {
-                root.move(1);
-                event.accepted = true;
-            }
-            Keys.onUpPressed: event => {
-                root.move(-1);
-                event.accepted = true;
-            }
-            Keys.onDownPressed: event => {
-                root.move(1);
-                event.accepted = true;
-            }
-            Keys.onReturnPressed: event => {
-                root.activate(true);
-                event.accepted = true;
-            }
-            Keys.onEnterPressed: event => {
-                root.activate(true);
-                event.accepted = true;
-            }
-            Keys.onEscapePressed: event => {
-                root.close();
-                event.accepted = true;
-            }
 
             Repeater {
                 model: root.filteredWallpapers
@@ -408,7 +264,6 @@ Item {
                         }
 
                         Image {
-
                             width: tile.width + Math.abs(panel.skewFactor) * tile.height + 4
                             height: tile.height
                             anchors.centerIn: parent
@@ -487,7 +342,7 @@ Item {
             }
         }
 
-        Text {
+        StyledText {
             anchors.centerIn: parent
             visible: root.filteredWallpapers.length === 0
             text: "no wallpapers found in " + root.wallpaperDir
@@ -496,7 +351,7 @@ Item {
             font.pixelSize: Palette.Theme.fontSizeSmall
         }
 
-        Text {
+        StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 8 * root.s
@@ -508,7 +363,7 @@ Item {
             font.pixelSize: 10 * root.s
 
             Behavior on opacity {
-                EffectMotion {
+                FadeMotion {
                     fast: false
                 }
             }

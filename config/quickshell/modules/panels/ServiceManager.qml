@@ -5,61 +5,25 @@ import QtQuick.Layouts
 import "../../components/material"
 import "../../theme" as Palette
 
-Item {
+PopupPanel {
     id: root
-    visible: false
 
-    readonly property bool closing: closeTimer.running
-    focus: visible
+    ipcTarget: "services"
 
-    property real maxWidth: 4000
-    property real maxHeight: 4000
     property var entries: []
-    property string query: ""
+    readonly property string query: search.text
     property int selected: 0
     readonly property var filtered: entries.filter(entry => entry.unit.toLowerCase().indexOf(query.toLowerCase()) !== -1 || entry.description.toLowerCase().indexOf(query.toLowerCase()) !== -1)
 
     implicitWidth: Math.min(maxWidth - 20, 450)
     implicitHeight: Math.min(maxHeight - 12, 470)
 
-    signal aboutToOpen
-    signal aboutToClose
-
-    IpcHandler {
-        target: "services"
-        function toggle(): void {
-            root.visible && !root.closing ? root.close() : root.open();
-        }
-        function open(): void {
-            root.open();
-        }
-        function close(): void {
-            root.close();
-        }
-    }
-
-    function open() {
-        query = "";
+    onQueryChanged: selected = 0
+    onOpened: {
+        search.text = "";
         selected = 0;
-        closeTimer.stop();
-        aboutToOpen();
-        visible = true;
         refresh();
-        search.forceActiveFocus();
-    }
-
-    function close(immediate) {
-        if (!visible)
-            return;
-        if (!closing)
-            aboutToClose();
-        if (immediate) {
-            closeTimer.stop();
-            visible = false;
-            return;
-        }
-        if (!closing)
-            closeTimer.start();
+        search.grab();
     }
 
     function refresh() {
@@ -94,7 +58,7 @@ Item {
         serviceAction.exec(["systemctl", "--user", operation, unit]);
     }
 
-    function toggle(entry) {
+    function toggleUnit(entry) {
         action(entry.unit, entry.active === "active" ? "stop" : "start");
     }
 
@@ -109,7 +73,7 @@ Item {
             move(1);
             event.accepted = true;
         } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && filtered.length > 0) {
-            toggle(filtered[selected]);
+            toggleUnit(filtered[selected]);
             event.accepted = true;
         } else if ((event.key === Qt.Key_R || event.key === Qt.Key_r) && filtered.length > 0) {
             action(filtered[selected].unit, "restart");
@@ -124,73 +88,29 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Text {
+            StyledText {
                 text: "Services"
                 color: Palette.Theme.textTitle
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeTitle
                 font.weight: Font.DemiBold
                 Layout.fillWidth: true
             }
-            Text {
+            StyledText {
                 text: root.entries.length + " units"
                 color: Palette.Theme.textMuted
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeXs
             }
-            ActionChip {
+            Chip {
                 label: "Refresh"
                 onClicked: root.refresh()
             }
         }
 
-        Rectangle {
+        SearchField {
+            id: search
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            radius: Palette.Theme.radiusMedium
-            color: Palette.Theme.surfaceContainerHigh
-            border.width: search.activeFocus ? 1 : 0
-            border.color: Palette.Theme.accent
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                text: "\ue8b6"
-                color: search.activeFocus ? Palette.Theme.accent : Palette.Theme.textMuted
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
-                font.pixelSize: Palette.Theme.iconSizeSmall
-            }
-            TextInput {
-                id: search
-                anchors.left: parent.left
-                anchors.leftMargin: 39
-                anchors.right: parent.right
-                anchors.rightMargin: 12
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontMono
-                font.pixelSize: Palette.Theme.fontSizeSmall
-                verticalAlignment: TextInput.AlignVCenter
-                text: root.query
-                selectByMouse: true
-                onTextChanged: {
-                    root.query = text;
-                    root.selected = 0;
-                }
-                Keys.onPressed: event => root.handleKey(event)
-            }
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: 39
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !search.text && !search.activeFocus
-                text: "Filter user services"
-                color: Palette.Theme.textMuted
-                font.family: Palette.Theme.fontMono
-                font.pixelSize: Palette.Theme.fontSizeSmall
-            }
+            placeholder: "Filter user services"
+            onKeyPressed: event => root.handleKey(event)
         }
 
         ListView {
@@ -239,19 +159,18 @@ Item {
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 1
-                    Text {
+                    StyledText {
                         text: modelData.unit
-                        color: Palette.Theme.textPrimary
                         font.family: Palette.Theme.fontMono
                         font.pixelSize: Palette.Theme.fontSizeXs
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
-                    Text {
+                    StyledText {
                         text: modelData.description || modelData.active + " · " + modelData.sub
                         color: Palette.Theme.textMuted
                         font.family: Palette.Theme.fontMono
-                        font.pixelSize: 9
+                        font.pixelSize: Palette.Theme.fontSizeXs
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -262,11 +181,11 @@ Item {
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
-                    ActionChip {
+                    Chip {
                         label: modelData.active === "active" ? "Stop" : "Start"
-                        onClicked: root.toggle(modelData)
+                        onClicked: root.toggleUnit(modelData)
                     }
-                    ActionChip {
+                    Chip {
                         label: "Restart"
                         onClicked: root.action(modelData.unit, "restart")
                     }
@@ -281,11 +200,6 @@ Item {
         }
     }
 
-    Timer {
-        id: closeTimer
-        interval: 180
-        onTriggered: root.visible = false
-    }
     Process {
         id: serviceRead
         command: ["systemctl", "--user", "list-units", "--type=service", "--all", "--no-legend", "--plain", "--no-pager"]

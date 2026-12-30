@@ -1,57 +1,18 @@
 import Quickshell
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import "../../components/material"
 import "../../theme" as Palette
 
-Item {
+PopupPanel {
     id: root
-    visible: false
-    readonly property bool closing: closeTimer.running
-    focus: visible
 
-    property real maxWidth: 4000
-    property real maxHeight: 4000
+    ipcTarget: "calendar"
+
     implicitWidth: Math.min(maxWidth - 32, Palette.Theme.listPanelWidth)
     implicitHeight: Math.min(maxHeight - 12, content.implicitHeight + 28)
 
-    signal aboutToOpen
-    signal aboutToClose
-
-    IpcHandler {
-        target: "calendar"
-        function toggle(): void {
-            root.visible && !root.closing ? root.close() : root.open();
-        }
-        function open(): void {
-            root.open();
-        }
-        function close(): void {
-            root.close();
-        }
-    }
-
-    function open() {
-        closeTimer.stop();
-        aboutToOpen();
-        visible = true;
-        goToday();
-    }
-
-    function close(immediate) {
-        if (!visible)
-            return;
-        if (!closing)
-            aboutToClose();
-        if (immediate) {
-            closeTimer.stop();
-            visible = false;
-            return;
-        }
-        if (!closing)
-            closeTimer.start();
-    }
+    onOpened: goToday()
 
     function handleKey(event) {
         if (event.key === Qt.Key_Escape) {
@@ -185,18 +146,16 @@ Item {
             ColumnLayout {
                 spacing: 0
 
-                Text {
+                StyledText {
                     text: root.monthNames[root.viewMonth]
                     color: Palette.Theme.textTitle
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeHeadline
                     font.weight: Font.DemiBold
                 }
 
-                Text {
+                StyledText {
                     text: root.viewYear
                     color: Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeSmall
                 }
             }
@@ -205,7 +164,7 @@ Item {
                 Layout.fillWidth: true
             }
 
-            ActionChip {
+            Chip {
                 label: "Today"
                 visible: !(root.viewMonth === root.today.getMonth() && root.viewYear === root.today.getFullYear())
                 Layout.alignment: Qt.AlignVCenter
@@ -257,7 +216,7 @@ Item {
 
                 Repeater {
                     model: root.weekdayShort
-                    delegate: Text {
+                    delegate: StyledText {
                         required property string modelData
                         required property int index
                         Layout.fillWidth: true
@@ -267,7 +226,6 @@ Item {
                         verticalAlignment: Text.AlignVCenter
                         text: modelData
                         color: index === 0 || index === 6 ? Palette.Theme.textMuted : Palette.Theme.textSecondary
-                        font.family: Palette.Theme.fontSans
                         font.pixelSize: Palette.Theme.fontSizeXs
                         font.weight: Font.DemiBold
                     }
@@ -299,7 +257,7 @@ Item {
                             color: cell.today ? Palette.Theme.accent : (cell.selected ? Palette.Theme.accentTonal : "transparent")
 
                             Behavior on radius {
-                                SpatialMotion {}
+                                SpringMotion {}
                             }
                             Behavior on color {
                                 ColorMotion {}
@@ -312,12 +270,10 @@ Item {
                             }
                         }
 
-                        Text {
+                        StyledText {
                             anchors.centerIn: parent
                             text: cell.modelData.label
                             color: cell.today ? Palette.Theme.accentText : (cell.selected ? Palette.Theme.accent : (cell.outside ? Palette.Theme.textDisabled : (cell.weekend ? Palette.Theme.textSecondary : Palette.Theme.textPrimary)))
-                            font.family: Palette.Theme.fontSans
-                            font.pixelSize: Palette.Theme.fontSizeBody
                             font.weight: cell.today || cell.selected ? Font.DemiBold : Font.Normal
                         }
 
@@ -340,37 +296,27 @@ Item {
             Layout.rightMargin: 6
             spacing: 8
 
-            Text {
+            Icon {
                 text: "event"
                 color: Palette.Theme.accent
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
                 font.pixelSize: Palette.Theme.iconSizeSmall
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.weekdayNames[new Date(root.selectedYear, root.selectedMonth, root.selectedDay).getDay()] + ", " + root.selectedDay + " " + root.monthNames[root.selectedMonth] + " " + root.selectedYear
-                color: Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeSmall
                 elide: Text.ElideRight
             }
 
-            Text {
+            StyledText {
                 text: root.selectedRelative
                 color: Palette.Theme.textMuted
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeXs
             }
         }
     }
 
-    Timer {
-        id: closeTimer
-        interval: 180
-        onTriggered: root.visible = false
-    }
     Keys.onPressed: function (event) {
         root.handleKey(event);
     }

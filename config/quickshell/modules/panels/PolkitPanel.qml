@@ -2,18 +2,11 @@ import Quickshell
 import Quickshell.Services.Polkit
 import QtQuick
 import QtQuick.Layouts
-import "../../theme" as Palette
 import "../../components/material"
+import "../../theme" as Palette
 
-Item {
+PopupPanel {
     id: root
-
-    visible: false
-
-    readonly property bool closing: closeTimer.running
-    focus: visible
-
-    property real maxWidth: 4000
 
     readonly property var flow: agent.flow
 
@@ -23,9 +16,6 @@ Item {
 
     implicitWidth: Math.min(maxWidth - 24, 380)
     implicitHeight: content.implicitHeight + 40
-
-    signal aboutToOpen
-    signal aboutToClose
 
     PolkitAgent {
         id: agent
@@ -59,28 +49,16 @@ Item {
         }
     }
 
-    function open() {
-        if (visible && !closing)
-            return;
+    onAboutToOpen: {
         busy = false;
         wrong = false;
         field.text = "";
-        closeTimer.stop();
-        aboutToOpen();
-        visible = true;
-        field.forceActiveFocus();
     }
-
-    function close() {
-        if (agent.isActive && flow && !flow.isCompleted)
-            flow.cancelAuthenticationRequest();
-        if (!visible)
-            return;
-        if (!closing) {
-            aboutToClose();
-            closeTimer.start();
-        }
-    }
+    onOpened: field.forceActiveFocus()
+    onAboutToClose: if (agent.isActive && flow && !flow.isCompleted)
+        flow.cancelAuthenticationRequest()
+    onVisibleChanged: if (!visible)
+        field.text = ""
 
     function submit() {
         if (!flow || busy || !flow.isResponseRequired)
@@ -88,15 +66,6 @@ Item {
         busy = true;
         wrong = false;
         flow.submit(field.text);
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 180
-        onTriggered: {
-            root.visible = false;
-            field.text = "";
-        }
     }
 
     Keys.onEscapePressed: root.close()
@@ -153,34 +122,29 @@ Item {
                 ColorMotion {}
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 text: root.wrong ? "lock_reset" : "shield_lock"
                 color: root.wrong ? Palette.Theme.errorColor : Palette.Theme.accent
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
                 font.pixelSize: Palette.Theme.iconSizeLarge + 4
             }
         }
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             Layout.topMargin: 14
             horizontalAlignment: Text.AlignHCenter
             text: "Authentication required"
-            color: Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeHeadline
             font.weight: Font.DemiBold
         }
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             Layout.topMargin: 4
             horizontalAlignment: Text.AlignHCenter
             text: root.flow ? root.flow.message : ""
             color: Palette.Theme.textSecondary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeSmall
             lineHeight: 1.15
             wrapMode: Text.WordWrap
@@ -207,19 +171,17 @@ Item {
             visible: current !== null && current !== undefined
             spacing: 4
 
-            Text {
+            StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Signing in as"
                 color: Palette.Theme.textMuted
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeXs
             }
 
-            Text {
+            StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: identityRow.label(identityRow.current) + (identityRow.switchable ? "  ▾" : "")
                 color: identityMouse.containsMouse && identityRow.switchable ? Palette.Theme.accent : Palette.Theme.textPrimary
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeXs
                 font.weight: Font.DemiBold
 
@@ -258,11 +220,9 @@ Item {
                 anchors.rightMargin: 6
                 spacing: 10
 
-                Text {
+                Icon {
                     text: "key"
                     color: field.activeFocus ? Palette.Theme.accent : Palette.Theme.textMuted
-                    font.family: Palette.Theme.fontIcons
-                    font.weight: Palette.Theme.iconWeight
                     font.pixelSize: Palette.Theme.iconSizeSmall
 
                     Behavior on color {
@@ -293,7 +253,7 @@ Item {
                         Keys.onEscapePressed: root.close()
                     }
 
-                    Text {
+                    StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: field.text === ""
                         text: {
@@ -302,8 +262,6 @@ Item {
                             return prompt === "" ? "Password" : prompt;
                         }
                         color: Palette.Theme.textMuted
-                        font.family: Palette.Theme.fontSans
-                        font.pixelSize: Palette.Theme.fontSizeBody
                     }
                 }
 
@@ -324,7 +282,7 @@ Item {
             }
         }
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             Layout.topMargin: 8
             Layout.leftMargin: 4
@@ -332,7 +290,6 @@ Item {
             visible: text !== ""
             text: root.wrong ? "Wrong password, try again" : note
             color: root.wrong || (root.flow && root.flow.supplementaryIsError) ? Palette.Theme.errorColor : Palette.Theme.textSecondary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeXs
             wrapMode: Text.WordWrap
         }
@@ -351,13 +308,13 @@ Item {
             DialogButton {
                 Layout.fillWidth: true
                 label: root.busy ? "Checking…" : "Authenticate"
-                filled: true
+                active: true
                 enabled: !root.busy && field.text !== ""
                 onClicked: root.submit()
             }
         }
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             Layout.topMargin: 12
             horizontalAlignment: Text.AlignHCenter
@@ -367,55 +324,6 @@ Item {
             font.family: Palette.Theme.fontMono
             font.pixelSize: Palette.Theme.fontSizeXs - 1
             elide: Text.ElideMiddle
-        }
-    }
-
-    component DialogButton: Rectangle {
-        id: button
-
-        property string label: ""
-        property bool filled: false
-        signal clicked
-
-        implicitHeight: 34
-        radius: Palette.Theme.radiusSmall
-        color: filled ? Palette.Theme.accent : Palette.Theme.surfaceContainerHigh
-        opacity: enabled ? 1 : 0.45
-        scale: buttonMouse.pressed ? 0.96 : 1
-
-        Behavior on scale {
-            SpatialMotion {
-                fast: true
-                bouncy: true
-            }
-        }
-        Behavior on opacity {
-            EffectMotion {}
-        }
-
-        StateLayer {
-            radius: button.radius
-            tone: button.filled ? Palette.Theme.accentText : Palette.Theme.textPrimary
-            hovered: buttonMouse.containsMouse
-            pressed: buttonMouse.pressed
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: button.label
-            color: button.filled ? Palette.Theme.accentText : Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontSans
-            font.pixelSize: Palette.Theme.fontSizeSmall
-            font.weight: Font.DemiBold
-        }
-
-        MouseArea {
-            id: buttonMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: button.enabled
-            cursorShape: Qt.PointingHandCursor
-            onClicked: button.clicked()
         }
     }
 }
