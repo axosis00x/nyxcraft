@@ -101,6 +101,9 @@ in
         ];
       };
     };
-    systemd.services.mpd.environment.XDG_RUNTIME_DIR = "/run/user/${toString userCfg.uid}";
+    # NixOS only knows the uid when it is set by hand; the first user gets 1000.
+    systemd.services.mpd.environment.XDG_RUNTIME_DIR = "/run/user/${
+      toString (if userCfg.uid == null then 1000 else userCfg.uid)
+    }";
   };
 }
