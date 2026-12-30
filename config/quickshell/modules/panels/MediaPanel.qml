@@ -1,35 +1,26 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import "../../theme" as Palette
 import "../../components/material"
+import "../../services"
+import "../../theme" as Palette
 
-Item {
+PopupPanel {
     id: root
 
-    signal aboutToOpen
-    signal aboutToClose
-
-    visible: false
-    readonly property bool closing: hideTimer.running
-    focus: true
+    ipcTarget: "mediapanel"
 
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
-            close(false);
+            close();
         }
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            forceActiveFocus();
-        }
-    }
+    onOpened: forceActiveFocus()
 
     implicitWidth: 460
     implicitHeight: body.implicitHeight + 32
@@ -37,7 +28,7 @@ Item {
 
     property string pinnedPlayer: ""
     property var player: {
-        var list = Mpris.players.values;
+        var list = Media.players;
         if (list.length === 0)
             return null;
         if (pinnedPlayer !== "") {
@@ -52,10 +43,10 @@ Item {
         }
         return list[0];
     }
-    readonly property int playerCount: Mpris.players.values.length
+    readonly property int playerCount: Media.players.length
 
     function cyclePlayer() {
-        var list = Mpris.players.values;
+        var list = Media.players;
         if (list.length < 2)
             return;
         var i = list.indexOf(player);
@@ -172,47 +163,20 @@ Item {
         return Math.floor(total / 60) + ":" + (sec < 10 ? "0" : "") + sec;
     }
 
-    function open() {
-        visible = true;
-        hideTimer.stop();
-        root.aboutToOpen();
-    }
-
-    function close(immediately) {
-        if (!closing)
-            root.aboutToClose();
-        if (immediately) {
-            hideTimer.stop();
-            visible = false;
-        } else if (!closing) {
-            hideTimer.start();
-        }
-    }
-
-    function toggleMediaPanel() {
-        if (visible && !closing)
-            close(false);
-        else
-            open();
-    }
-
-    Timer {
-        id: hideTimer
-        interval: 200
-        onTriggered: root.visible = false
-    }
-
     readonly property string trackKey: player ? (player.trackTitle || "") + "\u0001" + (player.trackArtist || "") : ""
     onTrackKeyChanged: trackChange.restart()
     Item {
         id: backdrop
         anchors.fill: parent
+        // Not on a see-through theme: the tint would make this panel darker than
+        // the frame and the bar around it.
+        visible: Qt.color(Palette.Theme.bg).a === 1
         opacity: artImg.status === Image.Ready ? 1 : 0
 
         readonly property real bleed: 48
 
         Behavior on opacity {
-            EffectMotion {
+            FadeMotion {
                 fast: false
             }
         }
@@ -243,6 +207,19 @@ Item {
                 bottomLeftRadius: Palette.Theme.radiusLarge
                 bottomRightRadius: Palette.Theme.radiusLarge
                 antialiasing: true
+
+                // Starts clear at the top, or the tint would end in a hard line
+                // where the panel meets the screen frame.
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0
+                        color: root.island ? "white" : "transparent"
+                    }
+                    GradientStop {
+                        position: 0.6
+                        color: "white"
+                    }
+                }
             }
         }
 
@@ -258,7 +235,7 @@ Item {
             opacity: 0.22
             maskEnabled: true
             maskSource: backdropMask
-
+            // Without these two the mask is all or nothing and the fade is lost.
             maskThresholdMin: 0.5
             maskSpreadAtMin: 1.0
         }
@@ -287,18 +264,16 @@ Item {
                 asynchronous: true
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity {
-                    EffectMotion {
+                    FadeMotion {
                         fast: false
                     }
                 }
             }
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
                 visible: artImg.status !== Image.Ready
                 text: "music_note"
-                font.family: Palette.Theme.fontIcons
-                font.weight: Palette.Theme.iconWeight
                 font.pixelSize: 34
                 color: Palette.Theme.textMuted
             }
@@ -335,12 +310,11 @@ Item {
                             marquee.restart();
                         }
 
-                        Text {
+                        StyledText {
                             id: titleText
                             text: root.player ? (root.player.trackTitle || "Unknown Title") : "Nothing playing"
                             color: Palette.Theme.textTitle
                             font.family: Palette.Theme.fontMono
-                            font.pixelSize: Palette.Theme.fontSizeBody
                             font.weight: Font.DemiBold
                         }
 
@@ -381,7 +355,7 @@ Item {
                         scale: chipMouse.pressed ? 0.92 : 1
 
                         Behavior on scale {
-                            SpatialMotion {
+                            SpringMotion {
                                 fast: true
                                 bouncy: true
                             }
@@ -402,26 +376,23 @@ Item {
                                 id: chipIcon
                                 anchors.verticalCenter: parent.verticalCenter
                                 implicitSize: 13
-                                source: root.player && root.player.desktopEntry ? Quickshell.iconPath(root.player.desktopEntry, true) : ""
+                                source: root.player && root.player.desktopEntry ? Icons.path(root.player.desktopEntry) : ""
                                 visible: source !== "" && status === Image.Ready
                             }
 
-                            Text {
+                            StyledText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.player ? (root.player.identity || "Player") : ""
                                 color: Palette.Theme.textSecondary
-                                font.family: Palette.Theme.fontSans
                                 font.pixelSize: Palette.Theme.fontSizeXs
                                 font.weight: Font.Medium
                             }
 
-                            Text {
+                            Icon {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: root.playerCount > 1
                                 text: "unfold_more"
                                 color: Palette.Theme.textMuted
-                                font.family: Palette.Theme.fontIcons
-                                font.weight: Palette.Theme.iconWeight
                                 font.pixelSize: 13
                             }
                         }
@@ -437,7 +408,7 @@ Item {
                     }
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: root.player ? (root.player.trackArtist || "Unknown artist") : "Enjoy the void of nothing"
                     color: Palette.Theme.textSecondary
@@ -468,7 +439,7 @@ Item {
                         readonly property real wavelength: 18
                         property real amplitude: root.hasPlayer && root.player.isPlaying && !waveArea.dragging ? 2.6 : 0
                         Behavior on amplitude {
-                            SpatialMotion {}
+                            SpringMotion {}
                         }
                         property real phase: 0
                         NumberAnimation on phase {
@@ -480,7 +451,7 @@ Item {
                         }
                         property real handleHalf: waveArea.dragging ? 10 : (waveArea.hovering ? 9 : 7)
                         Behavior on handleHalf {
-                            SpatialMotion {
+                            SpringMotion {
                                 fast: true
                                 bouncy: true
                             }
@@ -489,7 +460,7 @@ Item {
                         property real shown: waveArea.dragging ? waveArea.dragProgress : root.progress
                         Behavior on shown {
                             enabled: !waveArea.dragging
-                            EffectMotion {
+                            FadeMotion {
                                 fast: false
                             }
                         }
@@ -592,7 +563,7 @@ Item {
                 Layout.topMargin: 2
                 implicitHeight: controlsRow.implicitHeight
 
-                Text {
+                StyledText {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.formatTime(waveArea.dragging ? waveArea.dragProgress * root.trackLength : (root.player ? root.player.position : 0))
@@ -601,7 +572,7 @@ Item {
                     font.pixelSize: Palette.Theme.fontSizeXs
                 }
 
-                Text {
+                StyledText {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.lengthKnown || root.liveTrack
@@ -616,11 +587,11 @@ Item {
                     anchors.centerIn: parent
                     spacing: 6
 
-                    ToggleControl {
-                        icon: "shuffle"
-                        supported: root.hasPlayer && root.player.shuffleSupported
-                        on: supported && root.player.shuffle
-                        onClicked: root.player.shuffle = !root.player.shuffle
+                    // Keeps its place when unsupported, so play stays centred.
+                    ShuffleButton {
+                        player: root.player
+                        opacity: supported ? 1 : 0
+                        enabled: supported
                     }
 
                     SkipControl {
@@ -638,7 +609,7 @@ Item {
 
                         scale: playMouse.pressed ? 0.88 : 1
                         Behavior on scale {
-                            SpatialMotion {
+                            SpringMotion {
                                 fast: true
                                 bouncy: true
                             }
@@ -661,13 +632,11 @@ Item {
                             }
                         }
 
-                        Text {
+                        Icon {
                             id: playIcon
                             anchors.centerIn: parent
                             text: playButton.playing ? "pause" : "play_arrow"
                             color: Palette.Theme.accentText
-                            font.family: Palette.Theme.fontIcons
-                            font.weight: Palette.Theme.iconWeight
                             font.pixelSize: Palette.Theme.iconSizeLarge
 
                             onTextChanged: iconPop.restart()
@@ -709,14 +678,10 @@ Item {
                         onClicked: root.player.next()
                     }
 
-                    ToggleControl {
-                        icon: supported && root.player.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"
-                        supported: root.hasPlayer && root.player.loopSupported
-                        on: supported && root.player.loopState !== MprisLoopState.None
-                        onClicked: {
-                            var l = root.player.loopState;
-                            root.player.loopState = l === MprisLoopState.None ? MprisLoopState.Playlist : (l === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None);
-                        }
+                    RepeatButton {
+                        player: root.player
+                        opacity: supported ? 1 : 0
+                        enabled: supported
                     }
                 }
             }
@@ -777,12 +742,12 @@ Item {
         scale: skipMouse.pressed ? 0.9 : 1
 
         Behavior on radius {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
             }
         }
         Behavior on scale {
-            SpatialMotion {
+            SpringMotion {
                 fast: true
                 bouncy: true
             }
@@ -794,14 +759,10 @@ Item {
             pressed: skipMouse.pressed
         }
 
-        Text {
+        Icon {
             id: skipIcon
             anchors.centerIn: parent
             text: skip.icon
-            color: Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
-            font.pixelSize: Palette.Theme.iconSize
 
             transform: Translate {
                 id: nudge
@@ -837,63 +798,6 @@ Item {
                 nudgeAnim.restart();
                 skip.clicked();
             }
-        }
-    }
-
-    component ToggleControl: Rectangle {
-        id: toggle
-
-        property string icon: ""
-        property bool supported: true
-        property bool on: false
-        signal clicked
-
-        implicitWidth: 28
-        implicitHeight: 28
-        radius: on ? Palette.Theme.radiusSmall : width / 2
-        color: on ? Palette.Theme.accentTonal : "transparent"
-        opacity: supported ? 1 : 0.3
-        scale: toggleMouse.pressed ? 0.88 : 1
-
-        Behavior on radius {
-            SpatialMotion {}
-        }
-        Behavior on color {
-            ColorMotion {}
-        }
-        Behavior on scale {
-            SpatialMotion {
-                fast: true
-                bouncy: true
-            }
-        }
-
-        StateLayer {
-            radius: parent.radius
-            hovered: toggleMouse.containsMouse
-            pressed: toggleMouse.pressed
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: toggle.icon
-            color: toggle.on ? Palette.Theme.accent : Palette.Theme.textSecondary
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
-            font.pixelSize: Palette.Theme.iconSizeSmall
-
-            Behavior on color {
-                ColorMotion {}
-            }
-        }
-
-        MouseArea {
-            id: toggleMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: toggle.supported
-            cursorShape: Qt.PointingHandCursor
-            onClicked: toggle.clicked()
         }
     }
 }
