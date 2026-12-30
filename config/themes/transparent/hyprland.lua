@@ -1,17 +1,8 @@
--- Transparent: dim, frosted "liquid glass".
+-- Transparent: dim, see-through surfaces.
 --
--- Blur behind the shell's own layers (bar, panels, dock, OSD) so their
--- translucent surfaces read as frosted glass. Declared here rather than in
--- the shared config so it only applies while this theme is active; pixels
--- fainter than ignore_alpha (empty overlay space, the modal dim) stay
--- unblurred.
-hl.layer_rule({
-    name = "transparent-glass",
-    match = { namespace = "quickshell.*" },
-    blur = true,
-    ignore_alpha = 0.35,
-})
-
+-- No blur on purpose: the shell's layers cover the whole screen, so blurring
+-- them slows every frame down, and the edges of a blurred panel don't match the
+-- screen frame it hangs from.
 return {
     outline = { colors = { "rgba(ffffff66)", "rgba(9ecbff55)" }, angle = 45 },
     outline_variant = "rgba(ffffff22)",

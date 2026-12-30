@@ -1,5 +1,5 @@
-const bg = "#b30a0c12"
-const surface = "#b30a0c12"
+const bg = "#d60a0c12"
+const surface = "#d60a0c12"
 const surfaceContainerLow = "#990f1219"
 const surfaceContainer = "#bf0b0d13"
 const surfaceContainerHigh = "#29ffffff"
@@ -23,8 +23,8 @@ const wsInactive = "#80ffffff"
 const textPrimary = "#f5f7fa"
 const textTitle = "#ffffff"
 const textSecondary = "#c4cad6"
-const textMuted = "#8a93a3"
-const textDisabled = "#566070"
+const textMuted = "#b0b8c6"
+const textDisabled = "#6f7988"
 
 // Decorative hues from the theme's own palette, for deliberate color
 // accents beyond the main accent (charts, icons, categories).
