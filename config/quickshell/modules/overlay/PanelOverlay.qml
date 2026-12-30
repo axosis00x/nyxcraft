@@ -1,22 +1,11 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
-import "../material"
-import "../../modules/launcher"
-import "../../modules/controlcenter"
-import "../../modules/powermenu"
-import "../../modules/polkit"
-import "../../modules/theme"
-import "../../modules/clipboard"
-import "../../modules/servicemanager"
-import "../../modules/bar"
-import "../../modules/calendar"
-import "../../modules/toolmenu"
-import "../../modules/barlayout"
-import "../../modules/wallpicker"
-import "../../modules/dock"
-import "../../services"
 import "../../components/material"
+import "../controlcenter"
+import "../dock"
+import "../panels"
+import "../../services"
 import "../../theme" as Palette
 
 PanelWindow {
@@ -59,9 +48,27 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-center-overlay"
     WlrLayershell.keyboardFocus: active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    readonly property bool dockSeeThrough: dockBlurWanted && dockOnStage
+    readonly property bool dockOnStage: bottomStage.sized === dockItem
+    readonly property bool dockBlurWanted: Palette.Theme.dockBlur && Palette.Theme.dockOpacity > 0 && Palette.Theme.dockOpacity < 1
+
+    BackgroundEffect.blurRegion: Palette.Theme.panelBlur || dockSeeThrough ? stageBlur : null
+
+    readonly property Region stageBlur: Region {
+        Region {
+            item: Palette.Theme.panelBlur && topStage.opacity > 0 ? topStage.slab : null
+            radius: topStage.slabRadius
+        }
+        Region {
+            item: bottomStage.opacity > 0 && (root.dockOnStage ? root.dockSeeThrough : Palette.Theme.panelBlur) ? bottomStage.slab : null
+            radius: bottomStage.slabRadius
+        }
+    }
+
     property var bar: null
     property var notificationCenter: null
     property var idleService: null
+    required property var levelsService
     property var barLayout: null
     property var widgetsService: null
     property var settingsWindow: null
@@ -70,16 +77,17 @@ PanelWindow {
 
     readonly property int closeDuration: (Palette.Theme.motionFast + Palette.Theme.motionDefault) / 2
 
-    readonly property var peekPanel: activeTopPanel !== null ? null : (notificationPeek.wanted ? notificationPeek : (liveActivity.wanted && !fullscreenActive ? liveActivity : null))
+    readonly property var peekPanel: activeTopPanel !== null ? null : (notificationPopup.wanted ? notificationPopup : (liveActivity.wanted && !fullscreenActive ? liveActivity : null))
 
-    function isTopModule(panel) {
-        return panel === controlCenterItem || panel === powerMenuItem || panel === toolMenuItem || panel === mediaPanelItem || panel === polkitItem;
-    }
+    // Every panel, by the stage it opens on. A new panel only has to be created
+    // in its Notch and listed here.
+    readonly property var topPanels: [controlCenterItem, powerMenuItem, toolMenuItem, mediaPanelItem, polkitItem]
+    readonly property var bottomPanels: [launcherItem, themePickerItem, clipboardItem, serviceManagerItem, calendarPickerItem, barLayoutPickerItem, wallpaperPickerItem]
 
     property var currentTargetPanel: null
 
-    readonly property var activeTopPanel: currentTargetPanel && currentTargetPanel.visible && isTopModule(currentTargetPanel) ? currentTargetPanel : null
-    readonly property var activeBottomPanel: currentTargetPanel && currentTargetPanel.visible && !isTopModule(currentTargetPanel) ? currentTargetPanel : null
+    readonly property var activeTopPanel: currentTargetPanel && currentTargetPanel.visible && topPanels.includes(currentTargetPanel) ? currentTargetPanel : null
+    readonly property var activeBottomPanel: currentTargetPanel && currentTargetPanel.visible && bottomPanels.includes(currentTargetPanel) ? currentTargetPanel : null
 
     property bool dockRevealed: false
     readonly property bool dockCanShow: dockItem.wanted && activeBottomPanel === null
@@ -120,70 +128,22 @@ PanelWindow {
     property alias launcher: launcherItem
     property alias controlCenter: controlCenterItem
     property alias powerMenu: powerMenuItem
-    property alias themePicker: themePickerItem
-    property alias clipboard: clipboardItem
-    property alias serviceManager: serviceManagerItem
     property alias mediaPanel: mediaPanelItem
     property alias toolMenu: toolMenuItem
-    property alias calendarPicker: calendarPickerItem
-    property alias barLayoutPicker: barLayoutPickerItem
-    property alias wallpaperPicker: wallpaperPickerItem
     property alias themes: themeService
 
     function presentOnly(panel) {
         currentTargetPanel = panel;
-        if (panel !== launcherItem && launcherItem.visible)
-            launcherItem.closeLauncher();
-        if (panel !== controlCenterItem && controlCenterItem.visible)
-            controlCenterItem.closeControlCenter();
-        if (panel !== powerMenuItem && powerMenuItem.visible)
-            powerMenuItem.closePowerMenu();
-        if (panel !== themePickerItem && themePickerItem.visible)
-            themePickerItem.close();
-        if (panel !== clipboardItem && clipboardItem.visible)
-            clipboardItem.close();
-        if (panel !== serviceManagerItem && serviceManagerItem.visible)
-            serviceManagerItem.close();
-        if (panel !== mediaPanelItem && mediaPanelItem.visible)
-            mediaPanelItem.close();
-        if (panel !== toolMenuItem && toolMenuItem.visible)
-            toolMenuItem.closeToolMenu();
-        if (panel !== calendarPickerItem && calendarPickerItem.visible)
-            calendarPickerItem.close();
-        if (panel !== barLayoutPickerItem && barLayoutPickerItem.visible)
-            barLayoutPickerItem.close();
-        if (panel !== wallpaperPickerItem && wallpaperPickerItem.visible)
-            wallpaperPickerItem.close();
-        if (panel !== polkitItem && polkitItem.visible)
-            polkitItem.close();
+        topPanels.concat(bottomPanels).forEach(other => {
+            if (other !== panel && other.visible)
+                other.close();
+        });
     }
 
     function closeActive() {
         const panel = activeTopPanel || activeBottomPanel;
-        if (panel === launcherItem)
-            launcherItem.closeLauncher();
-        else if (panel === controlCenterItem)
-            controlCenterItem.closeControlCenter();
-        else if (panel === powerMenuItem)
-            powerMenuItem.closePowerMenu();
-        else if (panel === themePickerItem)
-            themePickerItem.close();
-        else if (panel === clipboardItem)
-            clipboardItem.close();
-        else if (panel === serviceManagerItem)
-            serviceManagerItem.close();
-        else if (panel === mediaPanelItem)
-            mediaPanelItem.close();
-        else if (panel === toolMenuItem)
-            toolMenuItem.closeToolMenu();
-        else if (panel === calendarPickerItem)
-            calendarPickerItem.close();
-        else if (panel === barLayoutPickerItem)
-            barLayoutPickerItem.close();
-        else if (panel === wallpaperPickerItem)
-            wallpaperPickerItem.close();
-        else if (panel === polkitItem)
-            polkitItem.close();
+        if (panel)
+            panel.close();
     }
 
     ThemeService {
@@ -218,13 +178,13 @@ PanelWindow {
     property real frameInset: framed ? Palette.Theme.screenFrameBorder : 0
     property real topFrameInset: framed ? Palette.Theme.screenFrameBorder : 0
     Behavior on topFrameInset {
-        EffectMotion {}
+        FadeMotion {}
     }
     Behavior on frameInset {
-        EffectMotion {}
+        FadeMotion {}
     }
 
-    readonly property color stageColor: Palette.Theme.bg
+    readonly property color stageColor: Palette.Theme.panelSurface
     readonly property real stageTint: 0
     readonly property real stageWing: framed ? Palette.Theme.screenFrameRadius : 9
 
@@ -243,7 +203,7 @@ PanelWindow {
         tintOpacity: root.stageTint
 
         Behavior on slabRadius {
-            SpatialMotion {
+            SpringMotion {
                 easing.type: topStage.shrinking ? Easing.OutCubic : Easing.OutBack
                 duration: topStage.shrinking ? root.closeDuration : Palette.Theme.motionDefault
             }
@@ -258,7 +218,7 @@ PanelWindow {
         property bool shrinking: false
 
         onPanelChanged: {
-            shrinking = panel === null || (panel === root.peekPanel && sized !== null && sized !== root.peekPanel && sized !== notificationPeek && sized !== liveActivity);
+            shrinking = panel === null || (panel === root.peekPanel && sized !== null && sized !== root.peekPanel && sized !== notificationPopup && sized !== liveActivity);
             settling = panel === null && sized !== null;
             settling ? settleTimer.restart() : settleTimer.stop();
             sized = panel;
@@ -278,20 +238,20 @@ PanelWindow {
 
         Behavior on slabWidth {
             enabled: !root.barLayout || root.barLayout.loaded
-            SpatialMotion {
+            SpringMotion {
                 easing.type: topStage.shrinking ? Easing.OutCubic : Easing.OutBack
                 duration: topStage.shrinking ? root.closeDuration : Palette.Theme.motionDefault
             }
         }
         Behavior on slabHeight {
             enabled: !root.barLayout || root.barLayout.loaded
-            SpatialMotion {
+            SpringMotion {
                 easing.type: topStage.shrinking ? Easing.OutCubic : Easing.OutBack
                 duration: topStage.shrinking ? root.closeDuration : Palette.Theme.motionDefault
             }
         }
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
 
         ControlCenter {
@@ -301,21 +261,18 @@ PanelWindow {
             notificationCenter: root.notificationCenter
             bar: root.bar
             idleService: root.idleService
+            levelsService: root.levelsService
             media: mediaPanelItem
         }
 
         PowerMenu {
             id: powerMenuItem
             maxWidth: root.width
-            launcher: launcherItem
-            controlCenter: controlCenterItem
         }
 
         ToolMenu {
             id: toolMenuItem
             maxWidth: root.width
-            launcher: launcherItem
-            controlCenter: controlCenterItem
             bar: root.bar
         }
 
@@ -329,8 +286,8 @@ PanelWindow {
             maxWidth: root.width
         }
 
-        NotificationPeek {
-            id: notificationPeek
+        NotificationPopup {
+            id: notificationPopup
             center: root.notificationCenter
         }
 
@@ -339,6 +296,13 @@ PanelWindow {
             bar: root.bar
             baseHeight: root.barSlabHeight
         }
+    }
+
+    Binding {
+        target: root.bar
+        property: "centerCovered"
+        value: topStage.panel !== null && root.stageColor.a < 1
+        when: root.bar !== null
     }
 
     Binding {
@@ -358,7 +322,7 @@ PanelWindow {
         islandGap: 8
         wingSize: root.stageWing
         slabRadius: Palette.Theme.radiusLarge
-        color: root.stageColor
+        color: root.dockOnStage ? Palette.Theme.dockSurface : root.stageColor
         tintOpacity: root.stageTint
 
         Behavior on color {
@@ -389,19 +353,19 @@ PanelWindow {
         }
 
         Behavior on slabWidth {
-            SpatialMotion {
+            SpringMotion {
                 easing.type: bottomStage.shrinking ? Easing.OutCubic : Easing.OutBack
                 duration: bottomStage.shrinking ? root.closeDuration : Palette.Theme.motionDefault
             }
         }
         Behavior on slabHeight {
-            SpatialMotion {
+            SpringMotion {
                 easing.type: bottomStage.shrinking ? Easing.OutCubic : Easing.OutBack
                 duration: bottomStage.shrinking ? root.closeDuration : Palette.Theme.motionDefault
             }
         }
         Behavior on opacity {
-            EffectMotion {}
+            FadeMotion {}
         }
 
         Dock {
@@ -415,7 +379,6 @@ PanelWindow {
         Launcher {
             id: launcherItem
             maxWidth: root.width
-            controlCenter: controlCenterItem
             serviceManager: serviceManagerItem
             shaderService: shaderService
             klickService: klickService
@@ -428,9 +391,6 @@ PanelWindow {
             maxWidth: root.width
             maxHeight: root.height
             service: themeService
-            launcher: launcherItem
-            controlCenter: controlCenterItem
-            powerMenu: powerMenuItem
         }
 
         Clipboard {
@@ -456,88 +416,46 @@ PanelWindow {
             id: barLayoutPickerItem
             maxWidth: root.width
             service: root.barLayout
-            launcher: launcherItem
-            controlCenter: controlCenterItem
-            powerMenu: powerMenuItem
         }
 
         WallpaperPicker {
             id: wallpaperPickerItem
             maxWidth: root.width
             maxHeight: root.height
-            launcher: launcherItem
-            controlCenter: controlCenterItem
-            powerMenu: powerMenuItem
             themeService: themeService
         }
     }
 
-    StageSlot {
-        panel: controlCenterItem
+    Repeater {
+        model: root.topPanels
+        delegate: PanelSlot {
+            required property var modelData
+            panel: modelData
+            onOpening: root.presentOnly(panel)
+            stage: topStage
+        }
+    }
+    Repeater {
+        model: root.bottomPanels
+        delegate: PanelSlot {
+            required property var modelData
+            panel: modelData
+            onOpening: root.presentOnly(panel)
+            stage: bottomStage
+            fromBottom: true
+        }
+    }
+    PanelSlot {
+        panel: notificationPopup
         stage: topStage
     }
-    StageSlot {
-        panel: powerMenuItem
-        stage: topStage
-    }
-    StageSlot {
-        panel: toolMenuItem
-        stage: topStage
-    }
-    StageSlot {
-        panel: mediaPanelItem
-        stage: topStage
-    }
-    StageSlot {
-        panel: polkitItem
-        stage: topStage
-    }
-    StageSlot {
-        panel: notificationPeek
-        stage: topStage
-    }
-    StageSlot {
+    PanelSlot {
         panel: liveActivity
         stage: topStage
     }
-    StageSlot {
+    PanelSlot {
         id: dockSlot
         panel: dockItem
-        stage: bottomStage
-        fromBottom: true
-    }
-    StageSlot {
-        panel: launcherItem
-        stage: bottomStage
-        fromBottom: true
-    }
-    StageSlot {
-        panel: themePickerItem
-        stage: bottomStage
-        fromBottom: true
-    }
-    StageSlot {
-        panel: clipboardItem
-        stage: bottomStage
-        fromBottom: true
-    }
-    StageSlot {
-        panel: serviceManagerItem
-        stage: bottomStage
-        fromBottom: true
-    }
-    StageSlot {
-        panel: calendarPickerItem
-        stage: bottomStage
-        fromBottom: true
-    }
-    StageSlot {
-        panel: barLayoutPickerItem
-        stage: bottomStage
-        fromBottom: true
-    }
-    StageSlot {
-        panel: wallpaperPickerItem
         stage: bottomStage
         fromBottom: true
     }
@@ -545,78 +463,5 @@ PanelWindow {
     DockPopups {
         id: dockPopups
         dock: dockItem
-    }
-
-    Connections {
-        target: launcherItem
-        function onAboutToOpen() {
-            root.presentOnly(launcherItem);
-        }
-    }
-    Connections {
-        target: controlCenterItem
-        function onAboutToOpen() {
-            root.presentOnly(controlCenterItem);
-        }
-    }
-    Connections {
-        target: powerMenuItem
-        function onAboutToOpen() {
-            root.presentOnly(powerMenuItem);
-        }
-    }
-    Connections {
-        target: themePickerItem
-        function onAboutToOpen() {
-            root.presentOnly(themePickerItem);
-        }
-    }
-    Connections {
-        target: clipboardItem
-        function onAboutToOpen() {
-            root.presentOnly(clipboardItem);
-        }
-    }
-    Connections {
-        target: serviceManagerItem
-        function onAboutToOpen() {
-            root.presentOnly(serviceManagerItem);
-        }
-    }
-    Connections {
-        target: mediaPanelItem
-        function onAboutToOpen() {
-            root.presentOnly(mediaPanelItem);
-        }
-    }
-    Connections {
-        target: toolMenuItem
-        function onAboutToOpen() {
-            root.presentOnly(toolMenuItem);
-        }
-    }
-    Connections {
-        target: calendarPickerItem
-        function onAboutToOpen() {
-            root.presentOnly(calendarPickerItem);
-        }
-    }
-    Connections {
-        target: barLayoutPickerItem
-        function onAboutToOpen() {
-            root.presentOnly(barLayoutPickerItem);
-        }
-    }
-    Connections {
-        target: wallpaperPickerItem
-        function onAboutToOpen() {
-            root.presentOnly(wallpaperPickerItem);
-        }
-    }
-    Connections {
-        target: polkitItem
-        function onAboutToOpen() {
-            root.presentOnly(polkitItem);
-        }
     }
 }

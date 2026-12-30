@@ -2,7 +2,7 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Shapes
-import "../material"
+import "../../components/material"
 import "../../theme" as Palette
 
 Variants {
@@ -49,7 +49,7 @@ Variants {
                 opacity: root.shown ? 1 : 0
 
                 Behavior on opacity {
-                    EffectMotion {}
+                    FadeMotion {}
                 }
 
                 ShapePath {

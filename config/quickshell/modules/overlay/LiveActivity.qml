@@ -2,7 +2,9 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
-import "../material"
+import QtCore
+import Qt.labs.folderlistmodel
+import "../../components/material"
 import "../../theme" as Palette
 
 Item {
@@ -87,7 +89,7 @@ Item {
 
     Process {
         id: downloadScan
-        command: ["sh", "-c", "d=$(xdg-user-dir DOWNLOAD 2>/dev/null); [ -d \"$d\" ] || d=\"$HOME/Downloads\"; find \"$d\" -maxdepth 1 -type f \\( -name '*.part' -o -name '*.crdownload' -o -name '*.download' -o -name '*.partial' \\) -printf '%s\\t%f\\n' 2>/dev/null"]
+        command: ["sh", "-c", "find \"$1\" -maxdepth 1 -type f \\( -name '*.part' -o -name '*.crdownload' -o -name '*.download' -o -name '*.partial' \\) -printf '%s\\t%f\\n' 2>/dev/null", "scan", decodeURIComponent(String(partials.folder).replace("file://", ""))]
         stdout: StdioCollector {
             onStreamFinished: {
                 var list = [];
@@ -105,11 +107,20 @@ Item {
             }
         }
     }
+    // Partial files appearing or vanishing trigger a scan; sizes are only
+    // polled while a download is actually running.
+    FolderListModel {
+        id: partials
+        folder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
+        nameFilters: ["*.part", "*.crdownload", "*.download", "*.partial"]
+        showDirs: false
+        onCountChanged: downloadScan.running = true
+    }
+
     Timer {
-        interval: 3000
+        interval: 2000
         repeat: true
-        running: true
-        triggeredOnStart: true
+        running: root.downloads.length > 0
         onTriggered: downloadScan.running = true
     }
 
@@ -125,7 +136,7 @@ Item {
     readonly property real contentWidth: iconText.implicitWidth + labelText.implicitWidth + valueText.implicitWidth + 16 + 24 + (activities.length > 1 ? more.implicitWidth + 18 : 0)
 
     implicitWidth: Math.min(260, Math.max(160, contentWidth))
-    implicitHeight: Math.max(baseHeight, 34)
+    implicitHeight: baseHeight > 0 ? baseHeight : 34
     enabled: wanted
     visible: opacity > 0.01
 
@@ -135,12 +146,10 @@ Item {
         anchors.rightMargin: 12
         spacing: 8
 
-        Text {
+        Icon {
             id: iconText
             text: root.icon
             color: root.tone
-            font.family: Palette.Theme.fontIcons
-            font.weight: Palette.Theme.iconWeight
             font.pixelSize: Palette.Theme.iconSizeSmall
 
             SequentialAnimation on opacity {
@@ -161,18 +170,16 @@ Item {
             }
         }
 
-        Text {
+        StyledText {
             id: labelText
             Layout.fillWidth: true
             text: root.label
-            color: Palette.Theme.textPrimary
-            font.family: Palette.Theme.fontSans
             font.pixelSize: Palette.Theme.fontSizeSmall
             font.weight: Font.DemiBold
             elide: Text.ElideMiddle
         }
 
-        Text {
+        StyledText {
             id: valueText
             text: root.value
             color: root.tone
@@ -190,12 +197,11 @@ Item {
             radius: height / 2
             color: Palette.Theme.accentTonal
 
-            Text {
+            StyledText {
                 id: more
                 anchors.centerIn: parent
                 text: "+" + (root.activities.length - 1)
                 color: Palette.Theme.accent
-                font.family: Palette.Theme.fontSans
                 font.pixelSize: Palette.Theme.fontSizeXs
                 font.weight: Font.DemiBold
             }
@@ -227,7 +233,7 @@ Item {
             width: parent.width * Math.max(0, root.progress)
 
             Behavior on width {
-                EffectMotion {
+                FadeMotion {
                     fast: false
                 }
             }

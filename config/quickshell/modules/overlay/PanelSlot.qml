@@ -9,6 +9,8 @@ Item {
     property bool fromBottom: false
     property real drift: 14
 
+    signal opening
+
     property bool leaving: false
     readonly property bool shown: stage.panel === panel && !leaving
 
@@ -30,6 +32,7 @@ Item {
         ignoreUnknownSignals: true
         function onAboutToOpen() {
             slot.leaving = false;
+            slot.opening();
         }
         function onAboutToClose() {
             slot.leaving = true;

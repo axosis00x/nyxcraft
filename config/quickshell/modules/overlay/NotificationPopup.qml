@@ -1,8 +1,8 @@
 import Quickshell.Services.Notifications
-import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
-import "../material"
+import "../../components/material"
+import "../notification"
 import "../../theme" as Palette
 
 Item {
@@ -73,72 +73,11 @@ Item {
             Layout.fillWidth: true
             spacing: 12
 
-            ClippingRectangle {
+            NotificationAvatar {
                 Layout.alignment: Qt.AlignTop
-                Layout.preferredWidth: 48
-                implicitWidth: 48
-                implicitHeight: 48
-                radius: Palette.Theme.radiusSmall
-                color: "transparent"
-
-                Image {
-                    id: avatar
-                    anchors.fill: parent
-                    source: root.center && root.notification ? root.center.notificationImage(root.notification) : ""
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: 64
-                    sourceSize.height: 64
-                    asynchronous: true
-                    visible: status === Image.Ready
-                }
-
-                Image {
-                    id: sourceIcon
-                    anchors.fill: parent
-                    source: root.center && root.notification ? root.center.notificationSourceIcon(root.notification) : ""
-                    fillMode: Image.PreserveAspectFit
-                    sourceSize.width: 64
-                    sourceSize.height: 64
-                    asynchronous: true
-                    visible: avatar.status !== Image.Ready && status === Image.Ready
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    visible: avatar.status !== Image.Ready && sourceIcon.status !== Image.Ready
-                    radius: Palette.Theme.radiusSmall
-                    color: Qt.tint(Palette.Theme.surfaceContainerHigh, Qt.alpha(root.critical ? Palette.Theme.errorColor : Palette.Theme.hueFor(root.notification ? root.notification.appName : ""), Palette.Theme.stateSelected))
-                    border.width: 1
-                    border.color: Palette.Theme.outlineSoft
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: avatar.status !== Image.Ready && sourceIcon.status !== Image.Ready
-                    text: root.critical ? "priority_high" : "notifications"
-
-                    color: root.critical ? Palette.Theme.errorColor : Palette.Theme.hueFor(root.notification ? root.notification.appName : "")
-                    font.family: Palette.Theme.fontIcons
-                    font.weight: Palette.Theme.iconWeight
-                    font.pixelSize: Palette.Theme.iconSizeSmall
-                }
-
-                Item {
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    width: 22
-                    height: 22
-                    visible: avatar.status === Image.Ready && sourceIcon.status === Image.Ready
-
-                    Image {
-                        anchors.fill: parent
-                        source: root.center && root.notification ? root.center.notificationSourceIcon(root.notification) : ""
-                        fillMode: Image.PreserveAspectFit
-                        sourceSize.width: 48
-                        sourceSize.height: 48
-                        asynchronous: true
-                    }
-                }
+                center: root.center
+                notification: root.notification
+                critical: root.critical
             }
 
             ColumnLayout {
@@ -152,13 +91,10 @@ Item {
                     Layout.minimumWidth: 0
                     spacing: 6
 
-                    Text {
+                    StyledText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: root.notification ? (root.notification.summary || "Notification") : ""
-                        color: Palette.Theme.textPrimary
-                        font.family: Palette.Theme.fontSans
-                        font.pixelSize: Palette.Theme.fontSizeBody
                         font.weight: Font.DemiBold
                         wrapMode: Text.WrapAnywhere
                         maximumLineCount: 3
@@ -166,14 +102,13 @@ Item {
                     }
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     visible: text !== ""
                     text: root.center && root.notification ? root.center.scrub(root.notification.body) : ""
                     textFormat: Text.PlainText
                     color: Palette.Theme.textSecondary
-                    font.family: Palette.Theme.fontSans
                     font.pixelSize: Palette.Theme.fontSizeSmall
                     wrapMode: Text.WrapAnywhere
                     maximumLineCount: root.open ? 4 : 2
@@ -195,7 +130,7 @@ Item {
                 }
 
                 Behavior on opacity {
-                    EffectMotion {}
+                    FadeMotion {}
                 }
             }
         }
@@ -209,7 +144,7 @@ Item {
             Repeater {
                 model: root.open ? root.actions : []
 
-                ActionChip {
+                Chip {
                     required property var modelData
                     label: modelData.text
                     chipHeight: 24
