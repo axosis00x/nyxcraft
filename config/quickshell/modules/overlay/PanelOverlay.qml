@@ -52,17 +52,11 @@ PanelWindow {
     readonly property bool dockOnStage: bottomStage.sized === dockItem
     readonly property bool dockBlurWanted: Palette.Theme.dockBlur && Palette.Theme.dockOpacity > 0 && Palette.Theme.dockOpacity < 1
 
-    BackgroundEffect.blurRegion: Palette.Theme.panelBlur || dockSeeThrough ? stageBlur : null
+    BackgroundEffect.blurRegion: dockSeeThrough && bottomStage.opacity > 0 ? dockBlurRegion : null
 
-    readonly property Region stageBlur: Region {
-        Region {
-            item: Palette.Theme.panelBlur && topStage.opacity > 0 ? topStage.slab : null
-            radius: topStage.slabRadius
-        }
-        Region {
-            item: bottomStage.opacity > 0 && (root.dockOnStage ? root.dockSeeThrough : Palette.Theme.panelBlur) ? bottomStage.slab : null
-            radius: bottomStage.slabRadius
-        }
+    readonly property Region dockBlurRegion: Region {
+        item: bottomStage.slab
+        radius: bottomStage.slabRadius
     }
 
     property var bar: null
@@ -184,7 +178,6 @@ PanelWindow {
         FadeMotion {}
     }
 
-    readonly property color stageColor: Palette.Theme.panelSurface
     readonly property real stageTint: 0
     readonly property real stageWing: framed ? Palette.Theme.screenFrameRadius : 9
 
@@ -199,7 +192,7 @@ PanelWindow {
         wingSize: root.stageWing
 
         slabRadius: sized === null || sized === liveActivity ? (root.bar ? root.bar.capsuleRadius : Palette.Theme.radiusSmall) : Palette.Theme.radiusLarge
-        color: root.stageColor
+        color: Palette.Theme.bg
         tintOpacity: root.stageTint
 
         Behavior on slabRadius {
@@ -273,7 +266,6 @@ PanelWindow {
         ToolMenu {
             id: toolMenuItem
             maxWidth: root.width
-            bar: root.bar
         }
 
         MediaPanel {
@@ -306,7 +298,7 @@ PanelWindow {
     Binding {
         target: root.bar
         property: "centerCovered"
-        value: topStage.panel !== null && root.stageColor.a < 1
+        value: topStage.panel !== null && Qt.color(Palette.Theme.bg).a < 1
         when: root.bar !== null
     }
 
@@ -327,7 +319,7 @@ PanelWindow {
         islandGap: 8
         wingSize: root.stageWing
         slabRadius: Palette.Theme.radiusLarge
-        color: root.dockOnStage ? Palette.Theme.dockSurface : root.stageColor
+        color: root.dockOnStage ? Palette.Theme.dockSurface : Palette.Theme.bg
         tintOpacity: root.stageTint
 
         Behavior on color {

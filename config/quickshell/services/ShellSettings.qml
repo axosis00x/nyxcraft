@@ -18,7 +18,6 @@ Item {
             bounce: { def: 1, min: 0, max: 2, show: 100, unit: "%", step: 0.05 },
             fontScale: { def: 1, min: 0.9, max: 1.15, show: 100, unit: "%", step: 0.01 },
             fontFamily: { def: "", text: true },
-            panelOpacity: { def: 1, min: 0.55, max: 1, show: 100, unit: "%", step: 0.01 },
             accentName: { def: "theme", options: ["theme", "blue", "aqua", "green", "yellow", "orange", "purple"] },
             controlCenterWidth: { def: 480, min: 420, max: 560, show: 1, unit: " px", step: 2 },
             dashStart: { def: "last", options: ["overview", "controls", "last"] },

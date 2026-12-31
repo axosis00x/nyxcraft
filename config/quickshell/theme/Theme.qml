@@ -62,7 +62,6 @@ QtObject {
     property real bounce: 1
     property real fontScale: 1
     property string fontFamily: ""
-    property real panelOpacity: 1
     property string accentName: "theme"
     property int controlCenterWidth: 480
     property string dashStart: "last"
@@ -145,10 +144,6 @@ QtObject {
     readonly property color outlineSoft: Qt.rgba(outlineColor.r, outlineColor.g, outlineColor.b, outlineColor.a * 0.35)
     readonly property color surfaceSolid: Qt.alpha(bg, 1)
 
-    // Background of floating panels. Below full opacity the panel asks the
-    // compositor to blur what is behind it.
-    readonly property color panelSurface: Qt.alpha(bg, Qt.color(bg).a * panelOpacity)
-    readonly property bool panelBlur: panelOpacity < 1
     readonly property color dockSurface: Qt.alpha(bg, Qt.color(bg).a * dockOpacity)
 
     readonly property color widgetSurface: Qt.alpha(surfaceSolid, widgetOpacity)

@@ -66,7 +66,6 @@ var pages = {
             rows: [
                 { kind: "swatches", key: "accentName", title: "Accent color" },
                 { kind: "slider", key: "roundness", icon: "rounded_corner", title: "Corner roundness" },
-                { kind: "slider", key: "panelOpacity", icon: "blur_on", title: "Panel opacity", subtitle: "Below 100% panels blur what is behind them, which is slower" },
                 { kind: "slider", key: "fontScale", icon: "format_size", title: "Text size" }
             ]
         },

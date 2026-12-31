@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import "../../components/material"
@@ -41,10 +40,6 @@ FloatingWindow {
     title: "nyxcraft-settings"
     visible: shown
     color: "transparent"
-    BackgroundEffect.blurRegion: Palette.Theme.panelBlur ? cardBlur : null
-    readonly property Region cardBlur: Region {
-        item: card
-    }
     implicitWidth: cardWidth
     implicitHeight: cardHeight
 
@@ -530,7 +525,7 @@ FloatingWindow {
             anchors.fill: parent
 
             radius: 0
-            color: Palette.Theme.panelSurface
+            color: Palette.Theme.bg
         }
 
         RowLayout {

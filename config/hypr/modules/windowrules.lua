@@ -121,11 +121,7 @@ hl.window_rule({
     animation = "popin 50%",
 })
 
--- Quickshell's settings window (quickshell/modules/settings/SettingsWindow.qml):
--- a rounded card drawn on a transparent window in the theme's background, so
--- Hyprland's own translucency and border stay out of the way. Blur is kept for
--- translucent themes, clipped by a rounding that matches the card's corners
--- (Theme.radiusLarge) so it doesn't spill past them.
+
 hl.window_rule({
     name = "nyxcraft-settings",
     match = {
