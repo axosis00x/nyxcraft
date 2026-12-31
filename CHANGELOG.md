@@ -1,5 +1,65 @@
 # Changelog
 
+## [0.0.3] - 2026-12-31
+
+### Features
+
+- **share:** add a screen share picker (6b1c9be)
+- **lists:** smoother hover highlight (1d6e986)
+- **scroll:** scroll lists like a desktop app (53d3ac8)
+- **tray:** open app menus in the bar (b24c4e6)
+- **nvim:** install more treesitter parsers (a8f5f1f)
+- **nvim:** keep the highlights in one place (faf1a7d)
+- **theme:** match hyprland dialogs to the shell (c1dee2f)
+- **settings:** add a font selector (fab34db)
+- **gtk:** keep a single nyxcraft theme (94ba022)
+- **looks:** add openmono-kinky (4c9445a)
+
+### Fixes
+
+- **services:** scroll and select like other lists (56222be)
+- **icons:** find symbolic and menu icons (9ce53b9)
+- **hypr:** drop nm-applet and hyprsunset core dumps (287918e)
+- **home-manager:** overwrite old backup files (b6bcf42)
+- build warnings fixes (0a86b93)
+- **settings:** handle an empty search (d447ff4)
+- **widgets:** give the weather text more room (6411cdd)
+
+### Performance
+
+- **nvim:** start faster (32d86ce)
+
+### Refactors
+
+- **shell:** remove unused imports (058d343)
+- **shell:** rename misleading properties (19f0655)
+- **matugen:** use a single neovim template (ca68d95)
+
+### Style
+
+- **nvim:** keep the lock file in lazy's format (50e1d3b)
+- **settings:** soften the hover effects (1bb6999)
+- **panels:** soften the hover effects (c3e6892)
+- **kitty:** use OpenMono Kinky (9bc45da)
+
+### Chores
+
+- **git:** stop tracking the dynamic shell colors (85d31ae)
+- **git:** stop tracking the dynamic app colors (a7eac05)
+- **git:** stop tracking generated editor files (83f371a)
+- **git:** stop tracking the active theme files (cd8c2f0)
+- **hypr:** remove the unused keyboard light binds (1a17736)
+- remove copilot (2c45779)
+- **font:** change the zed and sonora fonts (a9c8c71)
+
+### Reverts
+
+- **workspaces:** restore the previous overview (2ad7ac1)
+
+### Other
+
+- add openssl (c4fc961)
+
 ## [0.0.2] - 2026-12-30
 
 ### Features
