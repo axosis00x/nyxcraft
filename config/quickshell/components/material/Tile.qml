@@ -12,7 +12,7 @@ Item {
     property bool active: false
     property bool iconOnly: false
     property color tint: Palette.Theme.accent
-    readonly property color onTint: Qt.colorEqual(tint, Palette.Theme.accent) ? Palette.Theme.accentText : Palette.Theme.surfaceSolid
+    readonly property color tintText: Qt.colorEqual(tint, Palette.Theme.accent) ? Palette.Theme.accentText : Palette.Theme.surfaceSolid
     property real shapeRadius: -1
     property var pulseKey: undefined
     signal clicked
@@ -75,7 +75,7 @@ Item {
 
     StateLayer {
         radius: bg.radius
-        tone: root.iconOnly && root.active ? root.onTint : Palette.Theme.textPrimary
+        tone: root.iconOnly && root.active ? root.tintText : Palette.Theme.textPrimary
         hovered: tileMouse.containsMouse
         pressed: tileMouse.pressed
     }
@@ -84,7 +84,7 @@ Item {
         visible: root.iconOnly
         anchors.centerIn: parent
         text: root.icon
-        color: root.active ? root.onTint : Palette.Theme.textSecondary
+        color: root.active ? root.tintText : Palette.Theme.textSecondary
         font.pixelSize: Palette.Theme.iconSizeLarge
 
         Behavior on color {
@@ -127,7 +127,7 @@ Item {
                 anchors.centerIn: parent
                 visible: root.iconSource === ""
                 text: root.icon
-                color: root.active ? root.onTint : Palette.Theme.textSecondary
+                color: root.active ? root.tintText : Palette.Theme.textSecondary
 
                 Behavior on color {
                     ColorMotion {}

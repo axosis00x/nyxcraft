@@ -124,7 +124,7 @@ PanelWindow {
             visible: !root.isMeter
             title: root.kind === "capsLock" ? "Caps Lock" : "Num Lock"
             iconGlyph: root.kind === "capsLock" ? "\ue897" : "\ue3d0"
-            enabled: root.lockEnabled
+            on: root.lockEnabled
         }
     }
 }

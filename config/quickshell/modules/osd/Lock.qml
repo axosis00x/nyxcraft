@@ -9,7 +9,7 @@ Item {
     property string title: "Lock"
     property string iconSource: ""
     property string iconGlyph: ""
-    property bool enabled: false
+    property bool on: false
 
     implicitWidth: lockRow.implicitWidth + 24
     implicitHeight: 40
@@ -42,7 +42,7 @@ Item {
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 mipmap: true
-                opacity: root.enabled ? 1 : 0.35
+                opacity: root.on ? 1 : 0.35
             }
 
             Icon {
@@ -50,7 +50,7 @@ Item {
                 visible: root.iconSource === "" && root.iconGlyph !== ""
                 text: root.iconGlyph
                 color: Palette.Theme.osdText
-                opacity: root.enabled ? 1 : 0.65
+                opacity: root.on ? 1 : 0.65
                 font.pixelSize: Palette.Theme.iconSizeSmall
             }
         }
@@ -66,8 +66,8 @@ Item {
         }
 
         StyledText {
-            text: root.enabled ? "ON" : "OFF"
-            color: root.enabled ? Palette.Theme.accent : Palette.Theme.osdMuted
+            text: root.on ? "ON" : "OFF"
+            color: root.on ? Palette.Theme.accent : Palette.Theme.osdMuted
             font.family: Palette.Theme.fontMono
             font.pixelSize: Palette.Theme.fontSizeXs
             font.weight: Font.Black

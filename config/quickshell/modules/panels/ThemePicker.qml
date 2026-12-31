@@ -42,9 +42,9 @@ PickerPanel {
         id: row
 
         required property string modelData
-        readonly property var palette: root.service.palettes[modelData] || ({})
-        readonly property color base: palette.bg || Palette.Theme.surfaceContainerHighest
-        readonly property color accent: palette.accent || Palette.Theme.accent
+        readonly property var colors: root.service.palettes[modelData] || ({})
+        readonly property color base: colors.bg || Palette.Theme.surfaceContainerHighest
+        readonly property color accent: colors.accent || Palette.Theme.accent
 
         current: modelData === root.service.activeTheme
         title: modelData
