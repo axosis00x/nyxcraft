@@ -4,8 +4,8 @@
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("awww-daemon &")
-    hl.exec_cmd("nm-applet &")
-    hl.exec_cmd("hyprsunset --temperature 4500 --gamma 90")
+    -- It aborts when the session ends; "ulimit" keeps that from leaving a core dump.
+    hl.exec_cmd("ulimit -c 0; exec hyprsunset --temperature 4500 --gamma 90")
     -- Basic (main-thread) render loop: Qt's threaded loop crashes in Intel's
     -- iris Mesa driver (iris_fence_flush) when album art changes.
     hl.exec_cmd("QS_DISABLE_DMABUF=1 QSG_RENDER_LOOP=basic qs & disown")
