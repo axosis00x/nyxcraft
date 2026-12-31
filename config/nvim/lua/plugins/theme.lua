@@ -1,29 +1,26 @@
+-- Only the active theme is loaded; lazy.nvim loads the others when they are picked.
 return {
-  { "folke/tokyonight.nvim", lazy = false },
+  { "folke/tokyonight.nvim", lazy = true },
   {
     "bluz71/vim-moonfly-colors",
     name = "moonfly",
-    lazy = false,
+    lazy = true,
     init = function()
       -- Window separators as a thin line, not moonfly's default solid block.
       vim.g.moonflyWinSeparator = 2
     end,
   },
-  { "zenbones-theme/zenbones.nvim", dependencies = "rktjmp/lush.nvim", lazy = false },
-  { "ellisonleao/gruvbox.nvim", lazy = false },
+  { "ellisonleao/gruvbox.nvim", lazy = true },
   {
     "catppuccin/nvim",
     name = "catppuccin",
-    lazy = false,
-    priority = 1000,
+    lazy = true,
     opts = { transparent_background = false },
   },
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = function()
-        return vim.g.lazyvim_colorscheme or "tokyonight"
-      end,
+      colorscheme = require("nyxcraft.theme").name() or "tokyonight",
     },
   },
 }

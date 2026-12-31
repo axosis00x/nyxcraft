@@ -1,1 +1,1 @@
-return "zenbones"
+return "monochrome"
