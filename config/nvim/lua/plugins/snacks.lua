@@ -178,6 +178,8 @@ return {
         },
         scroll = {
             enabled = true,
+            -- The default takes 200 ms for each jump.
+            animate = { duration = { step = 8, total = 80 } },
         },
         statuscolumn = {
             enabled = true,
