@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Services.Polkit
 import QtQuick
 import QtQuick.Layouts

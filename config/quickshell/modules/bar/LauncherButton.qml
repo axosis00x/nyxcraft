@@ -1,6 +1,5 @@
 import QtQuick
 import "../../components/material"
-import "../../theme" as Palette
 
 Capsule {
     id: root
