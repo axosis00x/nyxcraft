@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
@@ -121,6 +120,12 @@ PopupPanel {
             spacing: 6
             model: root.filtered
             currentIndex: root.selected
+            boundsBehavior: Flickable.StopAtBounds
+            acceptedButtons: Qt.NoButton
+
+            WheelScroll {
+                view: serviceList
+            }
 
             highlightFollowsCurrentItem: false
             highlight: MovingHighlight {
@@ -141,6 +146,11 @@ PopupPanel {
 
                 Behavior on color {
                     ColorMotion {}
+                }
+
+                HoverHandler {
+                    onHoveredChanged: if (hovered)
+                        root.selected = index
                 }
 
                 Rectangle {
@@ -189,12 +199,6 @@ PopupPanel {
                         label: "Restart"
                         onClicked: root.action(modelData.unit, "restart")
                     }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    z: -1
-                    hoverEnabled: true
-                    onEntered: root.selected = index
                 }
             }
         }
