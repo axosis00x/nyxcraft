@@ -81,7 +81,7 @@ PanelWindow {
 
     // Every panel, by the stage it opens on. A new panel only has to be created
     // in its Notch and listed here.
-    readonly property var topPanels: [controlCenterItem, powerMenuItem, toolMenuItem, mediaPanelItem, polkitItem]
+    readonly property var topPanels: [controlCenterItem, powerMenuItem, toolMenuItem, mediaPanelItem, polkitItem, sharePickerItem]
     readonly property var bottomPanels: [launcherItem, themePickerItem, clipboardItem, serviceManagerItem, calendarPickerItem, barLayoutPickerItem, wallpaperPickerItem]
 
     property var currentTargetPanel: null
@@ -283,6 +283,11 @@ PanelWindow {
 
         PolkitPanel {
             id: polkitItem
+            maxWidth: root.width
+        }
+
+        SharePicker {
+            id: sharePickerItem
             maxWidth: root.width
         }
 
