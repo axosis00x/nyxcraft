@@ -86,13 +86,9 @@ Rectangle {
             boundsBehavior: Flickable.StopAtBounds
             acceptedButtons: Qt.NoButton
 
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => {
-                    var by = event.pixelDelta.y || event.angleDelta.y / 120 * root.rowHeight * 2;
-                    list.contentY = Math.max(list.originY, Math.min(list.originY + Math.max(0, list.contentHeight - list.height), list.contentY - by));
-                    event.accepted = true;
-                }
+            WheelScroll {
+                view: list
+                step: root.rowHeight * 2
             }
 
             delegate: Rectangle {

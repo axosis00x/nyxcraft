@@ -77,6 +77,7 @@ Item {
             Layout.fillHeight: true
 
             ListView {
+                id: list
                 anchors.fill: parent
                 clip: true
                 spacing: 8
@@ -84,6 +85,12 @@ Item {
                 visible: root.count > 0
                 reuseItems: true
                 cacheBuffer: 320
+                boundsBehavior: Flickable.StopAtBounds
+                acceptedButtons: Qt.NoButton
+
+                WheelScroll {
+                    view: list
+                }
 
                 delegate: NotificationGroupCard {
                     required property var modelData

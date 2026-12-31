@@ -195,12 +195,17 @@ PopupPanel {
             color: Palette.Theme.surfaceContainer
 
             WheelHandler {
+                // A touchpad sends many small steps; one month per notch's worth.
+                property real turned: 0
+
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onActiveChanged: turned = 0
                 onWheel: event => {
-                    if (event.angleDelta.y > 0)
-                        root.prevMonth();
-                    else if (event.angleDelta.y < 0)
-                        root.nextMonth();
+                    turned += event.angleDelta.y;
+                    if (Math.abs(turned) < 120)
+                        return;
+                    turned > 0 ? root.prevMonth() : root.nextMonth();
+                    turned = 0;
                 }
             }
 
