@@ -153,20 +153,20 @@ FloatingWindow {
             return out;
         return Object.assign(out, {
             wifi: {
-                get: () => c.wifiEnabled,
-                set: () => c.toggleWifi()
+                get: () => c.wifi.powered,
+                set: () => c.wifi.toggle()
             },
             bluetooth: {
-                get: () => c.bluetoothEnabled,
-                set: () => c.toggleBluetooth()
+                get: () => c.bluetooth.powered,
+                set: () => c.bluetooth.toggle()
             },
             airplane: {
-                get: () => !c.wifiEnabled && !c.bluetoothEnabled,
+                get: () => !c.wifi.powered && !c.bluetooth.powered,
                 set: on => {
-                    if (c.wifiEnabled === on)
-                        c.toggleWifi();
-                    if (on && c.bluetoothEnabled)
-                        c.toggleBluetooth();
+                    if (c.wifi.powered === on)
+                        c.wifi.toggle();
+                    if (on && c.bluetooth.powered)
+                        c.bluetooth.toggle();
                 }
             },
             dnd: {

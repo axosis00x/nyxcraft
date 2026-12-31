@@ -144,6 +144,14 @@ PanelWindow {
         id: themeService
     }
 
+    WifiService {
+        id: wifiService
+    }
+
+    BluetoothService {
+        id: bluetoothService
+    }
+
     ShaderService {
         id: shaderService
     }
@@ -252,9 +260,10 @@ PanelWindow {
             maxWidth: root.width
             maxHeight: root.height
             notificationCenter: root.notificationCenter
-            bar: root.bar
             idleService: root.idleService
             levelsService: root.levelsService
+            wifi: wifiService
+            bluetooth: bluetoothService
             media: mediaPanelItem
         }
 
@@ -266,6 +275,7 @@ PanelWindow {
         ToolMenu {
             id: toolMenuItem
             maxWidth: root.width
+            bar: root.bar
         }
 
         MediaPanel {
