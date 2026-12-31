@@ -1,54 +1,131 @@
-## nyxcraft
+<div align="center">
 
-Curiosity brought me here. This is nyxcraft, a NixOS configuration for my desktop with hyprland.
+# nyxcraft
+
+**A NixOS desktop built on Hyprland and a hand-written Quickshell shell.**<br>
+One theme switch recolors everything, from the bar to Neovim.
+
+[Showcase](#showcase) · [Features](#features) · [Install](#install) · [Keybinds](#keybinds) · [Troubleshooting](#troubleshooting)
+
+<img src="assets/showcase/gruvbox.webp" alt="The gruvbox theme with fastfetch and a Charizard in the terminal" width="100%">
+
+</div>
+
+Curiosity brought me here. This is my own NixOS configuration, set up so that it
+works for any username, on any number of machines.
 
 ## Showcase
 
-<img src='/assets/showcase/one.png' alt='showcase' width='100%'>
-<p align="center">
-  <table>
-    <tr>
-      <td><img src='/assets/showcase/two.png' alt='showcase' width='100%'></td>
-      <td><img src='/assets/showcase/three.png' alt='showcase' width='100%'></td>
-    </tr>
-    <tr>
-      <td><img src='/assets/showcase/four.png' alt='showcase' width='100%'></td>
-      <td><img src='/assets/showcase/five.png' alt='showcase' width='100%'></td>
-    </tr>
-    <tr>
-      <td><img src='/assets/showcase/six.png' alt='showcase' width='100%'></td>
-      <td><img src='/assets/showcase/sev.png' alt='showcase' width='100%'></td>
-    </tr>
-  </table>
-</p>
-<img src='/assets/showcase/catppuccin.png' alt='showcase' width='100%'>
+### Notch or island
 
-## Installation
+The bar and its panels can grow out of the screen edge or float as islands. One
+switch in the settings changes it.
 
-Each machine is a folder in `hosts/`, named after its hostname, holding just
-two files: `settings.nix` (username, timezone, boot loader, hardware toggles,
-optional features) and `hardware-configuration.nix`. Everything else is shared
-from `modules/`. The installer creates that folder for you, so it works with
-any username and hostname, and several machines can share this repo without
-touching each other. See [`hosts/oneiros/settings.nix`](hosts/oneiros/settings.nix)
-for an example.
+<table>
+  <tr>
+    <td width="50%"><img src="assets/showcase/notch.webp" alt="The control center attached to the top edge" width="100%"></td>
+    <td width="50%"><img src="assets/showcase/island.webp" alt="The control center floating below the top edge" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Notch</b></td>
+    <td align="center"><b>Island</b></td>
+  </tr>
+</table>
 
-### Quick install
+### Themes
 
-On a fresh NixOS system, logged in as your user (not root):
+<table>
+  <tr>
+    <td width="50%"><img src="assets/showcase/moonfly.webp" alt="The moonfly theme with cmatrix and cowsay" width="100%"></td>
+    <td width="50%"><img src="assets/showcase/ryo.webp" alt="The ryo theme with an Umbreon and a bonsai" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>moonfly</b> · cmatrix, cowsay</td>
+    <td align="center"><b>ryo</b> · pokeget, cbonsai</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/mocha.webp" alt="The mocha theme with pipes and a bonsai" width="100%"></td>
+    <td width="50%"><img src="assets/showcase/tokyonight.webp" alt="The tokyonight theme with an aquarium" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>mocha</b> · pipes-rs, cbonsai</td>
+    <td align="center"><b>tokyonight</b> · asciiquarium</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/transparent.webp" alt="The transparent theme with btop over a painting" width="100%"></td>
+    <td width="50%"><img src="assets/showcase/monochrome.webp" alt="The monochrome theme with fastfetch and cmatrix" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>transparent</b> · btop</td>
+    <td align="center"><b>monochrome</b> · fastfetch, cmatrix</td>
+  </tr>
+</table>
 
-```bash
-curl -fsSL https://subashlamatamang.com.np/install | bash
-```
+The one at the top is **gruvbox**.
 
-This clones the repo to `~/nyxcraft` and runs the installer described below.
-To see what it would do without changing anything, run the demo first:
+### More of the shell
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/showcase/vertical.webp" alt="The bar on the left edge, with the media player open" width="100%"></td>
+    <td width="50%"><img src="assets/showcase/launcher.webp" alt="The launcher showing its slash commands" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Vertical bar</b> and media player</td>
+    <td align="center"><b>Launcher</b> and its <code>/</code> commands</td>
+  </tr>
+</table>
+
+<sub>The wallpapers belong to their artists and are not part of this repository.</sub>
+
+## Features
+
+- **One shell for everything.** The bar, dock, launcher, control center,
+  notifications, lock screen, clipboard history, workspace overview, screen share
+  picker and desktop widgets are all one Quickshell config.
+- **Themes that reach every app.** Hyprland, the shell, kitty, tmux, Neovim, Zed,
+  GTK, Qt, btop, cava and yazi change together, without a rebuild.
+- **Settings in a window.** Change the font, accent color, roundness, animation
+  length, bar, dock and widgets without editing a file.
+- **Live config.** `config/` is linked into `~/.config`, so most edits only need a
+  reload.
+- **Many machines, one repo.** Each machine is a small folder in `hosts/`, and the
+  installer writes it for you.
+
+**Themes:** `ryo` (default), `mocha`, `tokyonight`, `gruvbox`, `moonfly`,
+`monochrome`, `transparent`, and `dynamic`, which takes its colors from the
+wallpaper.
+
+| Part          | Used here                 |
+| ------------- | ------------------------- |
+| System        | NixOS with flakes         |
+| User config   | Home Manager              |
+| Compositor    | Hyprland, set up in Lua   |
+| Shell         | Quickshell (QML)          |
+| Terminal      | kitty, zsh and tmux       |
+| Editors       | Neovim (LazyVim) and Zed  |
+| Wallpaper     | awww, and matugen for `dynamic` |
+
+## Install
+
+On a fresh NixOS system, logged in as your user (not root), try the demo first. It
+walks through every question and changes nothing:
 
 ```bash
 curl -fsSL https://subashlamatamang.com.np/install | bash -s -- --demo
 ```
 
-Prefer to do it step by step? Read on.
+Then run it for real:
+
+```bash
+curl -fsSL https://subashlamatamang.com.np/install | bash
+```
+
+This clones the repo to `~/nyxcraft` and runs the installer. It shows a summary and
+asks before it builds.
+
+<details>
+<summary><b>Step by step, and what the installer asks</b></summary>
 
 ### 1. Install NixOS and get online
 
@@ -153,6 +230,11 @@ Pick Hyprland at the login screen. A few things to do once:
   resolution, scale and mirroring in _Settings → Display_; that's saved per
   machine in `config/hypr/displays.lua`, which isn't tracked by Git.
 
+</details>
+
+<details>
+<summary><b>Without the installer</b></summary>
+
 ### Doing it by hand
 
 If you'd rather not run the script:
@@ -173,7 +255,46 @@ In `settings.nix`, set `stateVersion` to the release you first installed (see
 `"grub"` with `boot.grubDevice` (e.g. `/dev/sda`) if the machine boots with
 legacy BIOS rather than UEFI.
 
-### Rebuilding and updating
+</details>
+
+## Keybinds
+
+`SUPER` is the Windows key. The full list is in
+[`keybinds.lua`](config/hypr/modules/keybinds.lua).
+
+| Keys                  | Action                          |
+| --------------------- | ------------------------------- |
+| `SUPER + Space`       | Launcher                        |
+| `SUPER + Return`      | Terminal                        |
+| `SUPER + Q`           | Close the window                |
+| `SUPER + A`           | Control center                  |
+| `SUPER + I`           | Settings                        |
+| `SUPER + S`           | Media player                    |
+| `SUPER + T`           | Theme picker                    |
+| `SUPER + Shift + W`   | Wallpaper picker                |
+| `SUPER + W`           | Random wallpaper                |
+| `SUPER + Shift + V`   | Clipboard history               |
+| `SUPER + Shift + B`   | Bar layout                      |
+| `SUPER + L`           | Power menu                      |
+| `ALT + Tab`           | Workspace overview              |
+| `SUPER + 1` … `0`     | Go to a workspace (add `Shift` to move the window) |
+| `SUPER + V` / `F`     | Float / fullscreen              |
+| `Print`               | Screenshot                      |
+| `SUPER + R`           | Reload Hyprland and the shell   |
+
+In the launcher, `/shaders`, `/sounds`, `/widgets` and `/settings` open their own
+lists.
+
+## Layout
+
+```
+config/    app configs, linked into ~/.config (Hyprland, Quickshell, Neovim, …)
+hosts/     one folder per machine: settings.nix and hardware-configuration.nix
+modules/   the shared NixOS and Home Manager modules
+scripts/   the install entry point and the release script
+```
+
+## Rebuilding and updating
 
 Edits under `config/` take effect without a rebuild, since they're linked into
 `~/.config`. Reload the app instead (`SUPER+R` reloads Hyprland and the shell).
@@ -191,7 +312,7 @@ nix flake update
 sudo nixos-rebuild switch --flake .#<hostname>
 ```
 
-### Troubleshooting
+## Troubleshooting
 
 | Problem                                           | Fix                                                                                                   |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -204,3 +325,7 @@ sudo nixos-rebuild switch --flake .#<hostname>
 | Doesn't boot after switching                      | Wrong `boot.loader` for the firmware. Pick the previous generation at boot, then fix `settings.nix`.  |
 | `~/.config/...` links are broken                  | `repoPath` in its `settings.nix` doesn't match where the repo is. Fix it and rebuild.                 |
 | Undo a bad switch                                 | `sudo nixos-rebuild switch --rollback`, or pick an older generation at boot.                          |
+
+## License
+
+[MIT](LICENSE). Bundled fonts, icons and shaders keep their own licenses.
