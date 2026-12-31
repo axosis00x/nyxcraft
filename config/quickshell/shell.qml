@@ -41,6 +41,7 @@ ShellRoot {
     ShellSettings {
         id: shellSettings
     }
+    ToolkitService {}
     SettingsWindow {
         id: settingsWindow
         shellSettings: shellSettings

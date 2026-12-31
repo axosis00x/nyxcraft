@@ -26,10 +26,12 @@ install_zed_theme() {
 init=false
 if [ "${1:-}" = "--init" ]; then
 	if [ -f "$HOME/.config/hypr/theme.lua" ]; then
-		# Already set up; only add the Zed theme if this machine predates it.
+		active=$(sed -n 's|.*/themes/\([^/]*\)/hyprland\.lua.*|\1|p' "$HOME/.config/hypr/theme.lua" | head -n1)
 		if [ ! -L "$HOME/.config/zed/themes" ] || [ ! -f "$HOME/.config/zed/themes/nyxcraft.json" ]; then
-			active=$(sed -n 's|.*/themes/\([^/]*\)/hyprland\.lua.*|\1|p' "$HOME/.config/hypr/theme.lua" | head -n1)
 			install_zed_theme "${active:-ryo}"
+		fi
+		if [ ! -f "$HOME/.config/hypr/hyprtoolkit.conf" ]; then
+			"$HOME/.config/quickshell/scripts/apply-toolkit.sh" "${active:-ryo}" || true
 		fi
 		exit 0
 	fi
@@ -94,6 +96,8 @@ if ! $init; then
 	"$HOME/.config/quickshell/scripts/apply-gtk.sh" "$theme_dir" &
 	"$HOME/.config/quickshell/scripts/apply-qt.sh" "$theme_dir" || true
 fi
+
+"$HOME/.config/quickshell/scripts/apply-toolkit.sh" "$theme_name" || true
 
 install_if_present "$theme_dir/tmux.conf" "$HOME/.config/tmux/theme.conf"
 install_if_present "$theme_dir/yazi-flavor.toml" "$HOME/.config/yazi/flavors/nyxcraft.yazi/flavor.toml"
@@ -171,7 +175,9 @@ fi
 
 printf 'return dofile(os.getenv("HOME") .. "/.config/themes/%s/hyprland.lua")\n' "$theme_name" >"$HOME/.config/hypr/theme.lua"
 
-if [ -f "$theme_dir/neovim.lua" ]; then
+if [ "$theme_name" = "dynamic" ]; then
+	printf 'dynamic' >"$HOME/.config/nvim/theme_name.txt"
+elif [ -f "$theme_dir/neovim.lua" ]; then
 	nvim_theme=$(sed -n 's/^return "\(.*\)"/\1/p' "$theme_dir/neovim.lua" | head -n1)
 	[ -n "$nvim_theme" ] && printf '%s' "$nvim_theme" >"$HOME/.config/nvim/theme_name.txt"
 fi

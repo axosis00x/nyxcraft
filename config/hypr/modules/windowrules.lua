@@ -37,6 +37,17 @@ hl.window_rule({
     center = true,
 })
 
+hl.window_rule({
+    name = "share-picker-float",
+    match = {
+        class = "^(hyprland-share-picker)$",
+    },
+    float = true,
+    size = "620 420",
+    center = true,
+    opacity = "1.0 override",
+})
+
 for _, class in ipairs({ "zen-twilight", "vesktop", "helium" }) do
     hl.window_rule({
         name = class .. "-full-opacity",
