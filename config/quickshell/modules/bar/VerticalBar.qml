@@ -267,7 +267,6 @@ Item {
             Tray {
                 id: tray
                 anchors.centerIn: parent
-                parentWindow: root.bar
                 vertical: true
                 cellSize: root.pillWidth - 8
                 cellRadius: Math.max(0, root.pillRadius - 4)

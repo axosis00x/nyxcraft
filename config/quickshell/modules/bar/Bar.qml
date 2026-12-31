@@ -334,7 +334,7 @@ PanelWindow {
             BongoCat {
                 id: bongoCat
                 anchors.centerIn: parent
-                enabled: bongoCapsule.visible && !bar.compact
+                active: bongoCapsule.visible && !bar.compact
             }
         }
 
@@ -355,7 +355,6 @@ PanelWindow {
                 spacing: 4
 
                 Tray {
-                    parentWindow: bar
                     cellSize: rightCapsule.height - rightCapsule.buttonInset * 2
                     cellRadius: rightCapsule.radius - rightCapsule.buttonInset
                 }
@@ -391,8 +390,16 @@ PanelWindow {
                 text: "\ue8ac"
             }
 
+            StateLayer {
+                radius: parent.radius
+                hovered: powerMouse.containsMouse
+                pressed: powerMouse.pressed
+            }
+
             MouseArea {
+                id: powerMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     bar.powerMenu.toggle();

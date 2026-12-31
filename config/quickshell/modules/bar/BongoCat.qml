@@ -5,7 +5,7 @@ import "../../theme" as Palette
 Item {
     id: root
 
-    property bool enabled: true
+    property bool active: true
     property int pawState: 0
     property bool leftWasLast: false
 
@@ -36,7 +36,7 @@ Item {
     Process {
         id: inputEvents
         command: ["libinput", "debug-events", "--show-keycodes"]
-        running: root.enabled
+        running: root.active
 
         stdout: SplitParser {
             splitMarker: "\n"

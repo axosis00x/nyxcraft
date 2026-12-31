@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick
@@ -10,7 +9,6 @@ import "../../theme" as Palette
 GridLayout {
     id: root
 
-    required property var parentWindow
     property bool vertical: false
     property real cellSize: 24
     property real cellRadius: Palette.Theme.radiusSmall - 3
@@ -19,12 +17,18 @@ GridLayout {
     rowSpacing: 0
     columnSpacing: 0
 
+    TrayMenu {
+        id: trayMenu
+        vertical: root.vertical
+    }
+
     Repeater {
         model: SystemTray.items
 
         delegate: Item {
             id: trayIcon
             required property SystemTrayItem modelData
+            readonly property bool menuOpen: trayMenu.shown && trayMenu.icon === trayIcon
 
             implicitWidth: root.cellSize
             implicitHeight: root.cellSize
@@ -40,7 +44,7 @@ GridLayout {
 
             StateLayer {
                 radius: root.cellRadius
-                hovered: ma.containsMouse
+                hovered: ma.containsMouse || trayIcon.menuOpen
                 pressed: ma.pressed
             }
 
@@ -51,17 +55,18 @@ GridLayout {
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
                 onClicked: mouse => {
-                    if (mouse.button === Qt.LeftButton)
-                        trayIcon.modelData.activate();
-                    else if (mouse.button === Qt.MiddleButton)
-                        trayIcon.modelData.secondaryActivate();
-                    else if (mouse.button === Qt.RightButton && trayIcon.modelData.hasMenu)
-                        trayIcon.modelData.display(root.parentWindow, trayIcon.x + mouse.x, trayIcon.y + mouse.y);
+                    var item = trayIcon.modelData;
+                    if (mouse.button === Qt.MiddleButton)
+                        item.secondaryActivate();
+                    else if (item.hasMenu && (mouse.button === Qt.RightButton || item.onlyMenu))
+                        trayMenu.toggle(trayIcon, item);
+                    else if (mouse.button === Qt.LeftButton)
+                        item.activate();
                 }
             }
 
             ToolTip {
-                visible: ma.containsMouse && trayIcon.modelData.tooltipTitle !== ""
+                visible: ma.containsMouse && !trayIcon.menuOpen && trayIcon.modelData.tooltipTitle !== ""
                 text: {
                     var t = trayIcon.modelData.tooltipTitle;
                     var d = trayIcon.modelData.tooltipDescription;
