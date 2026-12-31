@@ -13,8 +13,6 @@ Item {
     property color subtitleColor: Palette.Theme.textMuted
     // Shown as the one in use, apart from being selected.
     property bool current: false
-    // Width at the right end that belongs to the trailing buttons.
-    property real buttonSpace: 0
     property alias trailing: tail.data
     default property alias leading: head.data
 
@@ -23,6 +21,30 @@ Item {
 
     width: view ? view.width : 0
     height: view ? view.itemHeight : 0
+
+    Item {
+        anchors.fill: parent
+        anchors.leftMargin: 6
+        anchors.rightMargin: 6
+        anchors.topMargin: 2
+        anchors.bottomMargin: 2
+
+        StateLayer {
+            radius: Palette.Theme.radiusMedium
+            pressed: mouse.pressed
+        }
+    }
+
+    // Below the content, so the trailing buttons get their own clicks.
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+            root.view.selected = root.index;
+            root.view.activated(root.index);
+        }
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -64,19 +86,6 @@ Item {
             id: tail
             Layout.alignment: Qt.AlignVCenter
             spacing: 8
-        }
-    }
-
-    MouseArea {
-        id: mouse
-        anchors.fill: parent
-        anchors.rightMargin: root.buttonSpace
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onPositionChanged: event => root.view.hoverSelect(mouse, event, root.index)
-        onClicked: {
-            root.view.selected = root.index;
-            root.view.activated(root.index);
         }
     }
 }

@@ -596,7 +596,6 @@ PopupPanel {
             title: root.highlight(rowPrimary)
             titleFormat: Text.StyledText
             subtitle: rowSecondary
-            buttonSpace: isWidget ? 70 : 0
 
             RowIcon {
                 glyph: commandRow.rowIcon

@@ -21,6 +21,7 @@ ListView {
     function moveTo(index) {
         if (items.length === 0)
             return;
+        wheel.stop();
         selected = Math.max(0, Math.min(items.length - 1, index));
         positionViewAtIndex(selected, ListView.Contain);
     }
@@ -29,19 +30,51 @@ ListView {
         moveTo(selected + delta);
     }
 
-    // Selects on real pointer movement only, not when the list moves under it.
-    property point lastPointer: Qt.point(-1, -1)
-    function hoverSelect(area, mouse, index) {
-        var p = area.mapToItem(null, mouse.x, mouse.y);
-        if (p.x === lastPointer.x && p.y === lastPointer.y)
+    // The pointer selects when it moves or the wheel scrolls, not when the list
+    // opens or changes underneath it.
+    property bool hovering: false
+    function selectHovered() {
+        var p = contentItem.mapFromItem(null, pointer.point.scenePosition);
+        var index = indexAt(p.x, p.y);
+        if (index < 0)
             return;
-        lastPointer = p;
+        hovering = true;
         selected = index;
+        hovering = false;
+    }
+
+    HoverHandler {
+        id: pointer
+
+        property var last: null
+
+        onHoveredChanged: last = null
+        onPointChanged: {
+            if (!hovered)
+                return;
+            var now = point.scenePosition;
+            var moved = last !== null && (now.x !== last.x || now.y !== last.y);
+            last = Qt.point(now.x, now.y);
+            if (moved)
+                list.selectHovered();
+        }
+    }
+
+    onContentYChanged: if (wheel.scrolling && pointer.hovered)
+        selectHovered()
+
+    // Rows added or moved around the current one take it along, away from the
+    // selection.
+    function followSelection() {
+        if (count > 0 && currentIndex !== selected)
+            currentIndex = Qt.binding(() => selected);
     }
 
     function keepInView() {
         if (count === 0)
             return;
+        wheel.stop();
+        followSelection();
         if (currentIndex <= 0)
             positionViewAtBeginning();
         else
@@ -60,14 +93,24 @@ ListView {
     currentIndex: selected
     verticalLayoutDirection: ListView.BottomToTop
     boundsBehavior: Flickable.StopAtBounds
-    interactive: items.length > maxVisible
+    acceptedButtons: Qt.NoButton
     keyNavigationEnabled: false
     cacheBuffer: 240
 
-    onCurrentIndexChanged: if (currentIndex >= 0)
-        positionViewAtIndex(currentIndex, ListView.Contain)
+    onCurrentIndexChanged: {
+        if (currentIndex >= 0 && !hovering)
+            positionViewAtIndex(currentIndex, ListView.Contain);
+        // Later, because the list may still be moving its rows.
+        Qt.callLater(followSelection);
+    }
     onHeightChanged: keepInView()
     onCountChanged: keepInView()
+
+    WheelScroll {
+        id: wheel
+        view: list
+        step: list.itemHeight * 2
+    }
 
     highlightFollowsCurrentItem: false
     highlight: MovingHighlight {

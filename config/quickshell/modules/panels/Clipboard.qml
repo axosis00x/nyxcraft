@@ -141,7 +141,6 @@ PickerPanel {
         titleFormat: binary ? Text.PlainText : Text.StyledText
         subtitle: (modelData.pinned ? "Pinned  ·  " : "") + root.detail(modelData)
         subtitleColor: modelData.pinned ? Palette.Theme.accent : Palette.Theme.textMuted
-        buttonSpace: 80
 
         Rectangle {
             Layout.preferredWidth: row.image ? 56 : 36

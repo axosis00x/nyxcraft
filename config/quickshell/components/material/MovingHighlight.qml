@@ -1,6 +1,7 @@
 import QtQuick
 import "../../theme" as Palette
 
+// The highlight that glides to the hovered or selected item.
 Rectangle {
     id: root
 
@@ -26,14 +27,16 @@ Rectangle {
 
     Behavior on targetX {
         enabled: !root.instant
-        SpringMotion {}
+        GlideMotion {}
     }
     Behavior on targetY {
         enabled: !root.instant
-        SpringMotion {}
+        GlideMotion {}
     }
     Behavior on opacity {
-        FadeMotion {}
+        FadeMotion {
+            fast: false
+        }
     }
 
     function snap() {
