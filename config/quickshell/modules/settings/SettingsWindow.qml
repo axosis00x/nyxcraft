@@ -687,19 +687,15 @@ FloatingWindow {
 
                     MovingHighlight {
                         target: {
-                            if (navRepeater.count === 0)
-                                return null;
-
-                            for (var h = 0; h < navRepeater.count; h++) {
-                                var item = navRepeater.itemAt(h);
+                            var active = null;
+                            for (var i = 0; i < navRepeater.count; i++) {
+                                var item = navRepeater.itemAt(i);
                                 if (item && item.hovered)
                                     return item;
-                            }
-                            for (var i = 0; i < root.categories.length; i++) {
                                 if (root.categories[i].id === root.activePage)
-                                    return navRepeater.itemAt(i);
+                                    active = item;
                             }
-                            return null;
+                            return active;
                         }
                         radius: Palette.Theme.radiusSmall
                         color: Palette.Theme.accentTonal

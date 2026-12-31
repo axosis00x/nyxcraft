@@ -65,6 +65,7 @@ Item {
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
             hovered: mouse.containsMouse && root.interactive
+            pressed: mouse.pressed && root.interactive
         }
     }
 
@@ -147,9 +148,7 @@ Item {
                     Layout.rightMargin: mouse.containsMouse ? -3 : 0
 
                     Behavior on Layout.rightMargin {
-                        SpringMotion {
-                            fast: true
-                        }
+                        SpringMotion {}
                     }
                 }
 

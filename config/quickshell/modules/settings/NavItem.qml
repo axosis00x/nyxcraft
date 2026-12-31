@@ -18,7 +18,6 @@ Item {
 
     StateLayer {
         radius: Palette.Theme.radiusSmall
-        hovered: false
         pressed: mouse.pressed
     }
 
