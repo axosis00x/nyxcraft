@@ -28,6 +28,7 @@ in
         grim
         slurp
         quickshell
+        qt6.qtimageformats
         hyprpicker
         libnotify
         hyprshade
