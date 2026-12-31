@@ -139,9 +139,6 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
-hl.bind("XF86KbdLightOnOff", hl.dsp.exec_cmd("brightnessctl -s rgb:kbd_backlight set 0"))
-hl.bind("XF86KbdLightOnOff", hl.dsp.exec_cmd("brightnessctl -s rgb:kbd_backlight set 1"))
-
 local MIN_ZOOM = 1
 local MAX_ZOOM = 6
 local ZOOM_STEP = 0.25
