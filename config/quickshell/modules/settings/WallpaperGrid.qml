@@ -1,7 +1,5 @@
 pragma ComponentBehavior: Bound
 
-import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
 import "../../components/material"
@@ -12,32 +10,17 @@ Item {
 
     required property var service
 
-    readonly property string theme: service ? service.activeTheme : ""
-    readonly property string dir: theme === "" ? "" : Quickshell.env("HOME") + "/Pictures/wallpapers/" + theme
-    property var wallpapers: []
+    readonly property string dir: service ? service.wallpaperDir : ""
+    readonly property var wallpapers: service ? service.wallpapers : []
 
     readonly property int columns: 3
     readonly property real thumbWidth: (width - grid.spacing * (columns - 1)) / columns
 
     implicitHeight: wallpapers.length > 0 ? grid.implicitHeight : 48
 
-    Component.onCompleted: refresh()
-    onDirChanged: refresh()
-
-    function refresh() {
-        if (dir === "") {
-            wallpapers = [];
-            return;
-        }
-        listProcess.exec(["find", dir, "-maxdepth", "1", "-type", "f", "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.webp", "-o", "-iname", "*.gif", ")"]);
+    Component.onCompleted: {
+        service.readWallpapers();
         service.refreshWallpaper();
-    }
-
-    Process {
-        id: listProcess
-        stdout: StdioCollector {
-            onStreamFinished: root.wallpapers = text.trim() === "" ? [] : text.trim().split("\n").sort()
-        }
     }
 
     StyledText {
@@ -86,7 +69,7 @@ Item {
 
                     Image {
                         anchors.fill: parent
-                        source: "file://" + thumb.modelData
+                        source: root.service.previewOf(thumb.modelData)
                         sourceSize.width: 360
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
@@ -113,22 +96,11 @@ Item {
                     }
                 }
 
-                Rectangle {
+                CheckBadge {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     anchors.margins: 8
-                    width: 22
-                    height: 22
-                    radius: 11
                     visible: thumb.active
-                    color: Palette.Theme.accent
-
-                    Icon {
-                        anchors.centerIn: parent
-                        text: "check"
-                        color: Palette.Theme.accentText
-                        font.pixelSize: 16
-                    }
                 }
 
                 MouseArea {

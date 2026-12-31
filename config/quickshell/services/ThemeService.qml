@@ -15,7 +15,56 @@ Item {
     property string currentWallpaper: ""
     signal applied(string themeName)
 
+    // The active theme's wallpapers, and a small preview of each (path -> file).
+    readonly property string wallpaperDir: activeTheme === "" ? "" : Quickshell.env("HOME") + "/Pictures/wallpapers/" + activeTheme
+    property var wallpapers: []
+    property var previews: ({})
+    signal wallpapersListed
+
     Component.onCompleted: refresh()
+    onWallpaperDirChanged: readWallpapers()
+
+    // Lists every wallpaper at once; missing previews follow as they are made.
+    // Starts over if a listing is still running, e.g. of the previous theme.
+    function readWallpapers() {
+        if (wallpaperDir === "")
+            return;
+        wallpaperList.found = [];
+        wallpaperList.ready = {};
+        wallpaperList.listed = false;
+        wallpaperList.exec([Quickshell.env("HOME") + "/.config/quickshell/scripts/previews.sh", wallpaperDir]);
+    }
+
+    function previewOf(path) {
+        var file = previews[path];
+        return file ? "file://" + file.split("/").map(encodeURIComponent).join("/") : "";
+    }
+
+    Process {
+        id: wallpaperList
+        property var found: []
+        property var ready: ({})
+        property bool listed: false
+
+        stdout: SplitParser {
+            onRead: line => {
+                var parts = line.split("\t");
+                if (parts[0] === "listed") {
+                    wallpaperList.listed = true;
+                    root.previews = Object.assign({}, wallpaperList.ready);
+                    if (wallpaperList.found.join("\n") !== root.wallpapers.join("\n"))
+                        root.wallpapers = wallpaperList.found;
+                    root.wallpapersListed();
+                } else if (parts[0] === "file") {
+                    wallpaperList.found.push(parts[1]);
+                } else if (parts[0] === "preview") {
+                    wallpaperList.ready[parts[1]] = parts[2];
+                    if (wallpaperList.listed)
+                        root.previews = Object.assign({}, wallpaperList.ready);
+                }
+            }
+        }
+    }
 
     function refresh() {
         themeList.running = true;
