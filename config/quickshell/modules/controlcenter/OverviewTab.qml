@@ -154,33 +154,33 @@ Item {
                 GridLayout {
                     anchors.centerIn: parent
                     columns: Palette.Theme.dashCalendar ? 2 : 4
-                    columnSpacing: 14
-                    rowSpacing: 8
+                    columnSpacing: 22
+                    rowSpacing: 10
 
                     StatRing {
-                        size: 44
-                        thickness: 4
+                        size: 56
+                        thickness: 5
                         value: root.stats ? root.stats.cpu : 0
                         label: "CPU"
                         accent: Palette.Theme.blue
                     }
                     StatRing {
-                        size: 44
-                        thickness: 4
+                        size: 56
+                        thickness: 5
                         value: root.stats ? root.stats.memory : 0
                         label: "RAM"
                         accent: Palette.Theme.purple
                     }
                     StatRing {
-                        size: 44
-                        thickness: 4
+                        size: 56
+                        thickness: 5
                         value: root.stats ? root.stats.disk : 0
                         label: "Disk"
                         accent: Palette.Theme.green
                     }
                     StatRing {
-                        size: 44
-                        thickness: 4
+                        size: 56
+                        thickness: 5
                         value: root.stats ? root.stats.temperatureFraction : 0
                         text: root.stats ? Math.round(root.stats.temperature) + "°" : "--"
                         label: "Temp"

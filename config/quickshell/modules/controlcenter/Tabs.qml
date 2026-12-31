@@ -55,19 +55,10 @@ Item {
                 Item {
                     id: tab
                     readonly property bool selected: slot.index === root.current
+                    readonly property color ink: selected ? Palette.Theme.accent : (mouse.containsMouse ? Palette.Theme.textPrimary : Palette.Theme.textMuted)
 
                     implicitWidth: content.implicitWidth
                     anchors.fill: parent
-
-                    StateLayer {
-                        anchors.leftMargin: -8
-                        anchors.rightMargin: -8
-                        anchors.topMargin: 4
-                        anchors.bottomMargin: 4
-                        radius: Palette.Theme.radiusSmall
-                        hovered: mouse.containsMouse
-                        pressed: mouse.pressed
-                    }
 
                     Row {
                         id: content
@@ -77,7 +68,7 @@ Item {
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             text: slot.modelData.icon
-                            color: tab.selected ? Palette.Theme.accent : Palette.Theme.textMuted
+                            color: tab.ink
                             font.pixelSize: Palette.Theme.iconSizeSmall
 
                             Behavior on color {
@@ -88,7 +79,7 @@ Item {
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
                             text: slot.modelData.label
-                            color: tab.selected ? Palette.Theme.accent : Palette.Theme.textMuted
+                            color: tab.ink
                             font.pixelSize: Palette.Theme.fontSizeSmall
                             font.weight: tab.selected ? Font.DemiBold : Font.Medium
 

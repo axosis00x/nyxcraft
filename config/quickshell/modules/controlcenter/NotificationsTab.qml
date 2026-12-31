@@ -12,8 +12,6 @@ Item {
     readonly property var notificationCenter: center.notificationCenter
     readonly property int count: center.notificationCount
 
-    implicitHeight: 380
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
