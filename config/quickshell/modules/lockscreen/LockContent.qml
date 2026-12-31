@@ -324,21 +324,12 @@ Item {
             }
         }
 
-        Icon {
+        Spinner {
             anchors.right: parent.right
             anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter
             visible: root.lockScreen.authBusy
-            text: "progress_activity"
             color: Qt.rgba(1, 1, 1, 0.45)
-
-            RotationAnimation on rotation {
-                running: root.lockScreen.authBusy
-                from: 0
-                to: 360
-                duration: 900
-                loops: Animation.Infinite
-            }
         }
 
         Item {
