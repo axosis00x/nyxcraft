@@ -2,7 +2,6 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import "../../components/material"
-import "../../theme" as Palette
 
 PopupPanel {
     id: root

@@ -15,10 +15,14 @@ Item {
     property string actionLabel: ""
     signal actionClicked
 
-    readonly property bool hovered: rowMouse.containsMouse
+    readonly property bool hovered: hover.hovered
 
     implicitWidth: 1
     implicitHeight: 46
+
+    HoverHandler {
+        id: hover
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -83,12 +87,5 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             onClicked: root.actionClicked()
         }
-    }
-
-    MouseArea {
-        id: rowMouse
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.NoButton
     }
 }

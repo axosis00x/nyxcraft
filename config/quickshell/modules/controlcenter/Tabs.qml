@@ -59,6 +59,16 @@ Item {
                     implicitWidth: content.implicitWidth
                     anchors.fill: parent
 
+                    StateLayer {
+                        anchors.leftMargin: -8
+                        anchors.rightMargin: -8
+                        anchors.topMargin: 4
+                        anchors.bottomMargin: 4
+                        radius: Palette.Theme.radiusSmall
+                        hovered: mouse.containsMouse
+                        pressed: mouse.pressed
+                    }
+
                     Row {
                         id: content
                         anchors.centerIn: parent

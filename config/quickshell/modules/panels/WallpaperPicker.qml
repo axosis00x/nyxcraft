@@ -286,6 +286,11 @@ PopupPanel {
                             opacity: 1 - tile.bright
                         }
 
+                        StateLayer {
+                            hovered: tileMouse.containsMouse
+                            pressed: tileMouse.pressed
+                        }
+
                         Rectangle {
                             id: activeBadge
                             anchors.right: parent.right
@@ -328,6 +333,7 @@ PopupPanel {
                     }
 
                     MouseArea {
+                        id: tileMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor

@@ -15,7 +15,7 @@ Item {
     readonly property point hoverPoint: dock.hoverCell ? dock.hoverCell.mapToItem(root, dock.hoverCell.width / 2, 0) : Qt.point(0, 0)
     readonly property point menuPoint: dock.menuCell ? dock.menuCell.mapToItem(root, dock.menuCell.width / 2, 0) : Qt.point(0, 0)
 
-    component MenuRow: Rectangle {
+    component MenuRow: Item {
         id: row
 
         property string label: ""
@@ -25,7 +25,11 @@ Item {
 
         implicitWidth: 168
         implicitHeight: 30
-        color: "transparent"
+
+        StateLayer {
+            radius: Palette.Theme.radiusSmall
+            pressed: rowMouse.pressed
+        }
 
         StyledText {
             anchors.verticalCenter: parent.verticalCenter

@@ -47,7 +47,9 @@ RowLayout {
                 }
             }
             Behavior on color {
-                ColorMotion {}
+                ColorMotion {
+                    fast: false
+                }
             }
 
             StateLayer {

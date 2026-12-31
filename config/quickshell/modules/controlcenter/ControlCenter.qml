@@ -1074,6 +1074,13 @@ PopupPanel {
 
                             model: root.detailMode === "wifi" ? root.wifiNetworks : root.bluetoothDevices
                             cacheBuffer: 240
+                            boundsBehavior: Flickable.StopAtBounds
+                            acceptedButtons: Qt.NoButton
+
+                            WheelScroll {
+                                view: detailList
+                            }
+
                             currentIndex: -1
 
                             HoverHandler {
@@ -1096,6 +1103,7 @@ PopupPanel {
                                 readonly property string section: wifi ? root.wifiSection(modelData) : root.bluetoothSection(modelData)
                                 readonly property var previous: index > 0 ? ListView.view.model[index - 1] : null
                                 readonly property bool firstOfSection: !previous || section !== (wifi ? root.wifiSection(previous) : root.bluetoothSection(previous))
+
                                 property alias row: deviceRow
 
                                 width: ListView.view.width
