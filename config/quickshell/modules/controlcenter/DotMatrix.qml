@@ -1,42 +1,55 @@
 import Quickshell
 import QtQuick
 import "../../components/material"
+import "../../lib/glyphs.js" as Glyphs
 import "../../theme" as Palette
 
+// A round dot display that plays the pictures of lib/glyphs.js. Click or scroll
+// for the next one, drag to draw on it.
 Item {
     id: root
 
     property bool running: visible
 
-    readonly property int rows: 13
-    readonly property real pitch: (height - 20) / rows
-    readonly property int cols: {
-        var n = Math.max(rows, Math.floor((width - 20) / pitch));
-        return n % 2 ? n : n - 1;
+    readonly property int size: 13
+    readonly property int middle: 6
+    readonly property real pitch: (height - 20) / size
+    readonly property var cells: {
+        var out = [];
+        for (var i = 0; i < size * size; i++) {
+            var x = i % size - middle, y = Math.floor(i / size) - middle;
+            if (Math.hypot(x, y) <= size / 2)
+                out.push({
+                    x: x,
+                    y: y
+                });
+        }
+        return out;
     }
-    readonly property real dotSize: Math.max(2, Math.round(pitch * 0.62))
-
-    readonly property var modeNames: ["Ripple", "Radar", "Rain", "Heart", "Clock", "Name", "Sand timer"]
 
     readonly property color hue: [Palette.Theme.accent, Palette.Theme.aqua, Palette.Theme.blue, Palette.Theme.purple, Palette.Theme.yellow, Palette.Theme.green, Palette.Theme.orange][mode]
 
-    property int tick: 0
-    property int phase: 0
+    // Both count 1 for every 70 ms; phase stands still while paused.
+    property real tick: 0
+    property real phase: 0
+    property real modeTicks: 0
     property int mode: 0
-    property int modeTicks: 0
     property bool paused: false
     property bool autoCycle: true
-    property var now: new Date()
+    readonly property var nameColumns: Glyphs.textColumns(Quickshell.env("USER") || "user")
+
+    // The brightness of every cell.
+    property var frame: []
 
     property var bursts: []
     property var painted: ({})
-    property real hoverCol: -10
-    property real hoverRow: -10
+    // The pointer, in dots from the middle one.
+    property real hoverCol: -99
+    property real hoverRow: -99
 
     function setMode(m) {
-        mode = (m + modeNames.length) % modeNames.length;
+        mode = (m + Glyphs.names.length) % Glyphs.names.length;
         modeTicks = 0;
-        nameFlash.restart();
     }
 
     function burst(col, row) {
@@ -52,171 +65,45 @@ Item {
     implicitWidth: 120
     implicitHeight: 120
 
+    Component.onCompleted: step(0)
+
     Timer {
-        interval: 70
+        interval: 33
         repeat: true
         running: root.running
-        onTriggered: {
-            root.tick++;
-            if (!root.paused)
-                root.phase++;
-            if (root.tick % 14 === 0)
-                root.now = new Date();
-            if (root.autoCycle && !root.paused && ++root.modeTicks >= 110)
-                root.setMode(root.mode + 1);
-        }
+        onTriggered: root.step(interval / 70)
     }
 
-    function hash(n) {
-        var s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-        return s - Math.floor(s);
+    function step(ticks) {
+        tick += ticks;
+        if (!paused) {
+            phase += ticks;
+            modeTicks += ticks;
+            if (autoCycle && modeTicks >= 110)
+                setMode(mode + 1);
+        }
+        bursts = bursts.filter(b => tick - b.at <= 24);
+
+        var picture = Glyphs.pictures[mode];
+        var now = new Date();
+        frame = cells.map((cell, i) => {
+            var target = Math.max(picture(cell.x, cell.y, phase, now, nameColumns), touch(i, cell.x, cell.y));
+            var last = frame[i] ?? 0;
+            // Dots light up quickly and glow on for a moment.
+            return last + (target - last) * (target > last ? 0.6 : 0.3);
+        });
     }
 
-    readonly property var digits: [["111", "101", "101", "101", "111"], ["010", "110", "010", "010", "111"], ["111", "001", "111", "100", "111"], ["111", "001", "111", "001", "111"], ["101", "101", "111", "001", "001"], ["111", "100", "111", "001", "111"], ["111", "100", "111", "101", "111"], ["111", "001", "010", "010", "010"], ["111", "101", "111", "101", "111"], ["111", "101", "111", "001", "111"]]
-
-    readonly property var letters: ({
-            a: ["000", "000", "011", "101", "011", "000"],
-            b: ["100", "100", "110", "101", "110", "000"],
-            c: ["000", "000", "011", "100", "011", "000"],
-            d: ["001", "001", "011", "101", "011", "000"],
-            e: ["000", "000", "010", "111", "100", "000"],
-            f: ["011", "010", "111", "010", "010", "000"],
-            g: ["000", "000", "011", "101", "011", "110"],
-            h: ["100", "100", "110", "101", "101", "000"],
-            i: ["010", "000", "010", "010", "010", "000"],
-            j: ["001", "000", "001", "001", "001", "110"],
-            k: ["100", "100", "101", "110", "101", "000"],
-            l: ["100", "100", "100", "100", "011", "000"],
-            m: ["000", "000", "110", "111", "101", "000"],
-            n: ["000", "000", "110", "101", "101", "000"],
-            o: ["000", "000", "010", "101", "010", "000"],
-            p: ["000", "000", "110", "101", "110", "100"],
-            q: ["000", "000", "011", "101", "011", "001"],
-            r: ["000", "000", "011", "100", "100", "000"],
-            s: ["000", "000", "011", "010", "110", "000"],
-            t: ["000", "010", "111", "010", "011", "000"],
-            u: ["000", "000", "101", "101", "011", "000"],
-            v: ["000", "000", "101", "101", "010", "000"],
-            w: ["000", "000", "101", "111", "111", "000"],
-            x: ["000", "000", "101", "010", "101", "000"],
-            y: ["000", "000", "101", "101", "011", "110"],
-            z: ["000", "000", "110", "010", "011", "000"]
-        })
-
-    readonly property var nameColumns: {
-        var text = String(Quickshell.env("USER") || "user").toLowerCase();
-        var out = [];
-        for (var i = 0; i < text.length; i++) {
-            var ch = text.charAt(i);
-            var glyph = letters[ch] || (ch >= "0" && ch <= "9" ? digits[Number(ch)].concat(["000"]) : null);
-            for (var c = 0; c < 3; c++) {
-                var column = "";
-                for (var rr = 0; rr < 6; rr++)
-                    column += glyph ? glyph[rr].charAt(c) : "0";
-                out.push(column);
-            }
-            out.push("000000");
-        }
-        return out;
-    }
-
-    function digitLit(value, x, y) {
-        if (x < 0 || x > 2 || y < 0 || y > 4)
-            return false;
-        return digits[value][y].charAt(x) === "1";
-    }
-
-    function level(x, y, t, mode) {
-        var cx = (cols - 1) / 2, cy = (rows - 1) / 2;
-        var dx = x - cx, dy = y - cy;
-        if (mode === 0) {
-            var wave = 0.5 + 0.5 * Math.cos(Math.sqrt(dx * dx + dy * dy) * 1.1 - t * 0.4);
-            return wave * wave * wave;
-        }
-        if (mode === 1) {
-            var a = Math.atan2(dy, dx) - t * 0.12;
-            a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-            return Math.exp(-a * 1.4);
-        }
-        if (mode === 3) {
-            var p = t % 14;
-            var beat = Math.exp(-p * 0.9) + (p >= 3 ? 0.6 * Math.exp(-(p - 3) * 0.9) : 0);
-            var k = 5.4 * (0.84 + 0.16 * beat);
-            var hx = dx / k, hy = -dy / k + 0.15;
-            var f = Math.pow(hx * hx + hy * hy - 1, 3) - hx * hx * hy * hy * hy;
-            return f <= 0 ? 1 : 0;
-        }
-        if (mode === 4) {
-            var h = now.getHours(), m = now.getMinutes();
-            var left = Math.round(cx) - 3, top = Math.round(cy) - 5;
-            var col = x - left, row = y - top;
-            var value = row < 5 ? h : m;
-            var r = row < 5 ? row : row - 6;
-            if (row === 5)
-                return (col === 3 && now.getSeconds() % 2 === 0) ? 1 : 0;
-            if (col >= 0 && col <= 2)
-                return digitLit(Math.floor(value / 10), col, r) ? 1 : 0;
-            if (col >= 4 && col <= 6)
-                return digitLit(value % 10, col - 4, r) ? 1 : 0;
-            return 0;
-        }
-        if (mode === 5) {
-            var span = nameColumns.length + cols;
-            var shift = Math.floor(t * 0.45) % span;
-            var ci = x + shift - cols;
-            var gr = y - (Math.round(cy) - 3);
-            if (ci < 0 || ci >= nameColumns.length || gr < 0 || gr > 5)
-                return 0;
-            return nameColumns[ci].charAt(gr) === "1" ? 1 : 0;
-        }
-        if (mode === 6) {
-            var ady = Math.abs(dy), adx = Math.abs(dx);
-            var halfRows = Math.round(cy);
-            if (ady === halfRows)
-                return adx <= halfRows ? 0.3 : 0;
-            if (adx > ady)
-                return 0;
-            if (adx === ady && ady > 0)
-                return 0.3;
-            var period = 140;
-            var progress = (t % period) / period;
-            var bulb = halfRows - 1;
-            var topLevel = Math.ceil(bulb * (1 - progress));
-            var bottomLevel = Math.ceil(bulb * progress);
-            if (dy < 0)
-                return -dy <= topLevel ? 1 : 0;
-            if (dy > 0 && dy > bulb - bottomLevel)
-                return 1;
-
-            if (adx === 0 && progress > 0 && progress < 1 && (y + t) % 2 === 0)
-                return 0.85;
-            return 0;
-        }
-        var head = (t * (0.25 + 0.3 * hash(x)) + hash(x + 40) * 30) % (rows + 8);
-        var d = head - y;
-        return d >= 0 && d < 5 ? 1 - d / 5 : 0;
-    }
-
-    function touch(index, x, y, t) {
-        var v = 0;
-        var hd = Math.hypot(x - hoverCol, y - hoverRow);
-        if (hd < 2.5)
-            v = Math.max(v, 0.7 * (1 - hd / 2.5));
+    // Light from the pointer, clicks and drawing.
+    function touch(index, x, y) {
+        var v = 0.7 * Math.max(0, 1 - Math.hypot(x - hoverCol, y - hoverRow) / 2.5);
         for (var i = 0; i < bursts.length; i++) {
-            var age = t - bursts[i].at;
-            if (age < 0 || age > 24)
-                continue;
+            var age = tick - bursts[i].at;
             var ring = Math.hypot(x - bursts[i].x, y - bursts[i].y) - age * 0.7;
             v = Math.max(v, Math.exp(-ring * ring * 1.5) * (1 - age / 24));
         }
-        var at = painted[index];
-        if (at !== undefined) {
-            var fade = 1 - (t - at) / 40;
-            if (fade <= 0)
-                delete painted[index];
-            else
-                v = Math.max(v, fade);
-        }
+        if (painted[index] !== undefined)
+            v = Math.max(v, 1 - (tick - painted[index]) / 40);
         return v;
     }
 
@@ -253,34 +140,28 @@ Item {
     Item {
         id: grid
         anchors.centerIn: parent
-        width: root.pitch * root.cols
-        height: root.pitch * root.rows
+        width: root.pitch * root.size
+        height: width
 
         Repeater {
-            model: root.cols * root.rows
+            model: root.cells
 
             Rectangle {
-                id: dot
                 required property int index
-                readonly property int col: index % root.cols
-                readonly property int row: Math.floor(index / root.cols)
-                readonly property real reach: Math.hypot(Math.max(0, Math.abs(col - (root.cols - 1) / 2) - (root.cols - root.rows) / 2), row - (root.rows - 1) / 2)
+                required property var modelData
+                readonly property real level: root.frame[index] ?? 0
 
-                visible: reach <= root.rows / 2
-                x: col * root.pitch + (root.pitch - width) / 2
-                y: row * root.pitch + (root.pitch - height) / 2
-                width: root.dotSize
+                x: (modelData.x + root.middle + 0.5) * root.pitch - width / 2
+                y: (modelData.y + root.middle + 0.5) * root.pitch - height / 2
+                width: root.pitch * 0.8
                 height: width
                 radius: width / 2
                 color: root.hue
+                opacity: 0.1 + 0.9 * level
+                scale: 0.6 + 0.4 * level
 
                 Behavior on color {
                     ColorMotion {}
-                }
-                opacity: 0.08 + 0.92 * Math.max(root.level(col, row, root.phase, root.mode), root.touch(index, col, row, root.tick))
-
-                Behavior on opacity {
-                    FadeMotion {}
                 }
             }
         }
@@ -294,7 +175,7 @@ Item {
         implicitHeight: 20
         radius: height / 2
         color: Qt.alpha(Palette.Theme.surfaceSolid, 0.85)
-        opacity: root.shown || nameFlash.running ? 1 : 0
+        opacity: root.shown ? 1 : 0
 
         Behavior on opacity {
             FadeMotion {}
@@ -303,14 +184,9 @@ Item {
         StyledText {
             id: nameText
             anchors.centerIn: parent
-            text: root.modeNames[root.mode] + (root.paused ? "  ·  paused" : "")
+            text: Glyphs.names[root.mode] + (root.paused ? "  ·  paused" : "")
             font.pixelSize: Palette.Theme.fontSizeXs
             font.weight: Font.DemiBold
-        }
-
-        Timer {
-            id: nameFlash
-            interval: 1200
         }
     }
 
@@ -382,8 +258,8 @@ Item {
         function leave() {
             inside = false;
             hoveredButton = null;
-            root.hoverCol = -10;
-            root.hoverRow = -10;
+            root.hoverCol = -99;
+            root.hoverRow = -99;
         }
 
         function buttonAt(x, y) {
@@ -404,13 +280,13 @@ Item {
 
         function track(x, y) {
             if (overBar(x, y)) {
-                root.hoverCol = -10;
-                root.hoverRow = -10;
+                root.hoverCol = -99;
+                root.hoverRow = -99;
                 return;
             }
             var p = mapToItem(grid, x, y);
-            root.hoverCol = p.x / root.pitch - 0.5;
-            root.hoverRow = p.y / root.pitch - 0.5;
+            root.hoverCol = p.x / root.pitch - 0.5 - root.middle;
+            root.hoverRow = p.y / root.pitch - 0.5 - root.middle;
         }
 
         anchors.fill: parent
@@ -428,8 +304,9 @@ Item {
                     painting = true;
                 if (painting) {
                     var c = Math.round(root.hoverCol), r = Math.round(root.hoverRow);
-                    if (c >= 0 && c < root.cols && r >= 0 && r < root.rows)
-                        root.painted[r * root.cols + c] = root.tick;
+                    var cell = root.cells.findIndex(cell => cell.x === c && cell.y === r);
+                    if (cell !== -1)
+                        root.painted[cell] = root.tick;
                 }
             }
         }
