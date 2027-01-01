@@ -144,6 +144,9 @@ PopupPanel {
         anchors.topMargin: Palette.Theme.spacingMedium
         width: parent.width
         height: root.cardHeight
+        // Smooths the slanted sides of the cards.
+        layer.enabled: true
+        layer.samples: 8
 
         Repeater {
             model: root.wallpapers
