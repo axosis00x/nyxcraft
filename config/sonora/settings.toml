@@ -36,6 +36,7 @@ folders = ["/home/axosis00x/Music"]
 
 # Where lyrics come from and how they show
 [lyrics]
+blur = false
 
 [lyrics.romanization]
 cyrillic = true
